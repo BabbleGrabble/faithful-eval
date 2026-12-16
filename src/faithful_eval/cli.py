@@ -207,7 +207,9 @@ def _report(args: argparse.Namespace) -> int:
         return 1
     rows = build_results(answers, key, grades, pack)
     write_jsonl(run / "results.jsonl", rows)
-    (run / "report.md").write_text(render_markdown(summarize(rows), pack, answers, validation))
+    from faithful_eval.analysis import analyze
+
+    (run / "report.md").write_text(render_markdown(summarize(rows), pack, answers, validation, analyze(rows, pack)))
     print(f"wrote {run / 'report.md'} ({len(rows)} results)")
     return 0
 

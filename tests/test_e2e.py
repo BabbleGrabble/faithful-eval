@@ -43,7 +43,8 @@ def test_end_to_end(tmp_path, capsys, monkeypatch):
     assert main(["report", str(run), str(pack)]) == 0
     md = (run / "report.md").read_text()
     assert "fAIthful: testing whether AI gets high-stakes rules right" in md
-    assert "| mockllm/model | closed_book | 0% | 4 |" in md  # 2 questions x 2 epochs, all correct
+    assert "| mockllm/model | closed_book | 0% | 0% to 0% | 4 |" in md  # 2 questions x 2 epochs, all correct
+    assert "### Official documents vs. memory" in md and "| all models | 2 | 0% | 0% | 0 points (0 to 0) |" in md
     assert len((run / "results.jsonl").read_text().splitlines()) == 2 * 2 * 2
 
 

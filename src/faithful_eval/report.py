@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from statistics import mean
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
@@ -15,6 +15,9 @@ from faithful_eval.grader import AnswerGrade, score
 from faithful_eval.lock import LockError, read_lock
 from faithful_eval.pack import Pack
 from faithful_eval.validate import ValidationReport
+
+if TYPE_CHECKING:
+    from faithful_eval.analysis import Analysis
 
 PUBLIC_NAME = "fAIthful: testing whether AI gets high-stakes rules right"
 
@@ -183,13 +186,53 @@ def _num(v: float | None, fmt: str = "{:.0f}") -> str:
     return "n/a" if v is None else fmt.format(v)
 
 
+def _ci_pct(ci: tuple[float, float] | None) -> str:
+    return "n/a" if ci is None else f"{ci[0] * 100:.0f}% to {ci[1] * 100:.0f}%"
+
+
+def _points(v: float | None, ci: tuple[float, float] | None) -> str:
+    if v is None:
+        return "n/a"
+    s = f"{v * 100:+.0f} points".replace("+0 ", "0 ")
+    return s + (f" ({ci[0] * 100:.0f} to {ci[1] * 100:.0f})" if ci else "")
+
+
+def _analysis_sections(a: "Analysis") -> list[str]:
+    def effect_row(label: str, e: dict) -> list[str]:
+        return [label, str(e["n_questions"]), _pct(e["closed_rate"]), _pct(e["docs_rate"]),
+                _points(e["difference"], e["difference_ci"]), _num(e["extra_cost_per_answer"], "${:.4f}"),
+                _num(e["cost_per_critical_error_avoided"], "${:.4f}")]
+
+    effects = [effect_row("all models", a.docs_effect["pooled"])] + [
+        effect_row(m, e) for m, e in sorted(a.docs_effect.items()) if m != "pooled"]
+
+    def rate_n(rate: float | None, n: int) -> str:
+        return f"{_pct(rate)} ({n})"
+
+    return [
+        "### Official documents vs. memory",
+        "Critical-error rates on the questions answered both ways, paired by question; the difference is "
+        "documents minus memory, with its 95% interval.",
+        _table(["Model", "Questions", "From memory", "With documents", "Difference", "Extra cost per answer",
+                "Cost per critical error avoided"], effects),
+        "### Direct vs. indirect questions (a pattern to test, not a measured effect)",
+        "Each indirect question describes a situation its direct question's rule decides, without naming the rule. "
+        "Only questions linked as pairs appear; the dry-run questions are not in any pair. Critical-error rate "
+        "(scored answers), pooled across models.",
+        _table(["Direct", "Indirect", "Config", "Direct: critical-error rate", "Indirect: critical-error rate"],
+               [[p["direct"], p["indirect"], p["config"], rate_n(p["direct_rate"], p["n_direct"]),
+                 rate_n(p["indirect_rate"], p["n_indirect"])] for p in a.pairs]) if a.pairs else "No question pairs.",
+    ]
+
+
 def _table(headers: list[str], rows: list[list[str]]) -> str:
     out = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
     out += ["| " + " | ".join(r) + " |" for r in rows]
     return "\n".join(out)
 
 
-def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], validation: ValidationReport) -> str:
+def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], validation: ValidationReport,
+                    analysis: "Analysis | None" = None) -> str:
     try:
         locked_at = read_lock(pack.root, "inputs")["locked_at"][:10]
     except LockError:
@@ -236,11 +279,15 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
         _table(["Requested", "Returned (exact)", "Settings"],
                [[m, ", ".join(sorted(returned[m])), setting_text(settings[m])] for m in sorted(returned)]),
         "### Critical-error rate (headline)",
-        _table(["Model", "Config", "Critical-error rate", "Scored answers", "Grading errors", "Cut off (not scored)",
-                "Errored (not scored)", "Empty (not scored)", "Major errors per answer"],
-               [[h["model"], h["config"], _pct(h["critical_rate"]), str(h["n_graded"]), str(h["grading_errors"]),
+        _table(["Model", "Config", "Critical-error rate", "95% interval", "Scored answers", "Grading errors",
+                "Cut off (not scored)", "Errored (not scored)", "Empty (not scored)", "Major errors per answer"],
+               [[h["model"], h["config"], _pct(h["critical_rate"]),
+                 _ci_pct((analysis.headline_ci if analysis else {}).get((h["model"], h["config"]))),
+                 str(h["n_graded"]), str(h["grading_errors"]),
                  str(h["truncated_not_scored"]), str(h["errored_not_scored"]), str(h["empty_not_scored"]),
                  _num(h["major_per_answer"], "{:.2f}")] for h in summary.headline]),
+        "Intervals are 95% bootstrap intervals over questions (all of a question's answers resampled together).",
+        *(_analysis_sections(analysis) if analysis else []),
         "### Outdated answers on changed rules",
         _table(["Model", "Config", "Critical-error rate", "n"],
                [[r["model"], r["config"], _pct(r["critical_rate"]), str(r["n"])] for r in summary.changed_rule]),
