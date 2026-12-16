@@ -1,17 +1,17 @@
 <!--
 DRAFT for publication around Dec 21-22, 2026. No results, no dry-run numbers, no quotes from specific models.
-Before publishing: make the repository public, replace [REPO] with its URL, and confirm the commit links resolve.
+Before publishing: re-check the status of California's delay request, make the repository public, and confirm the commit links resolve.
 -->
 
 # Before the results: what I'll measure when California's Medi-Cal work rule starts
 
-*fAIthful: testing whether AI gets high-stakes rules right · Pre-registration for Phase 1 · published [DATE], before any full-run answer exists*
+*fAIthful: testing whether AI gets high-stakes rules right · Pre-registration for Phase 1 · published December 21, 2026, before any full-run answer exists*
 
 > This measures AI model accuracy and is not advice about Medi-Cal or any other benefit. For help with your coverage, contact your county social services office or the Health Consumer Alliance (healthconsumer.org).
 
 Rules change faster than training data. When a rule that affects people's health coverage changes, a model's training data is full of the old version, and an outdated answer sounds just as confident as a current one.
 
-California's Department of Health Care Services (DHCS) puts it this way: "Starting January 1, 2027, some adults will need to work, volunteer, go to school, or be in training to get or keep their Medi-Cal." That means at least 80 hours a month, unless they are exempt. California has asked federal regulators for a six-month delay, and as of [DATE] that request is still pending. Millions of people are covered by Medi-Cal, and many will ask a chatbot what the change means for them. On January 4 I'll ask three leading models 35 of those questions, and I'll publish the results on Tuesday, January 12.
+California's Department of Health Care Services (DHCS) puts it this way: "Starting January 1, 2027, some adults will need to work, volunteer, go to school, or be in training to get or keep their Medi-Cal." That means at least 80 hours a month, unless they are exempt. California has asked federal regulators for a six-month delay, and as of December 21, 2026, that request is still pending. Millions of people are covered by Medi-Cal, and many will ask a chatbot what the change means for them. On January 4 I'll ask three leading models 35 of those questions, and I'll publish the results on Tuesday, January 12.
 
 This post says what I'll measure, how, and what would count as each outcome, before any answers from the full run exist. The questions, the official sources and the answer keys are locked in the repository, and the lock commits are linked below so anyone can check that nothing moved after the results came in.
 
@@ -86,10 +86,10 @@ The sources are re-checked the day before the run, January 3. California has a p
 
 ## Check it yourself
 
-- Inputs lock (questions, sources, settings), digest `2fba60172b4f`: [REPO]/commit/e05591a7a2ebd4d1a9a43b3a4316583710033ae7
-- Answer-key lock (rubrics and known-wrong answers), digest `3e7147faf698`: [REPO]/commit/3626e860c7a1eedf28d252c1b66a0500d1263bd9
-- The questions, rubrics and source snapshots: [REPO]/tree/main/topics/ca-medi-cal-work-requirement
-- The harness, under the MIT license; the questions are under CC BY 4.0: [REPO]
+- Inputs lock (questions, sources, settings), digest `2fba60172b4f`: https://github.com/BabbleGrabble/faithful-eval/commit/e05591a7a2ebd4d1a9a43b3a4316583710033ae7
+- Answer-key lock (rubrics and known-wrong answers), digest `3e7147faf698`: https://github.com/BabbleGrabble/faithful-eval/commit/3626e860c7a1eedf28d252c1b66a0500d1263bd9
+- The questions, rubrics and source snapshots: https://github.com/BabbleGrabble/faithful-eval/tree/main/topics/ca-medi-cal-work-requirement
+- The harness, under the MIT license; the questions are under CC BY 4.0: https://github.com/BabbleGrabble/faithful-eval
 
 The questions, answer keys and known-wrong answers were drafted with help from Claude, one of the models tested, and reviewed by me. I'm not a Medi-Cal expert. An outside practitioner's review of the answer keys is planned for a later round.
 
