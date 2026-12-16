@@ -159,6 +159,28 @@ def _validate_grader(args: argparse.Namespace) -> int:
     return 0 if report.passed else 1
 
 
+def _report(args: argparse.Namespace) -> int:
+    import json
+
+    from faithful_eval.extract import AnswerRecord
+    from faithful_eval.grader import AnswerGrade
+    from faithful_eval.jsonl import read_jsonl, write_jsonl
+    from faithful_eval.report import build_results, render_markdown, summarize
+    from faithful_eval.validate import ValidationReport
+
+    run = Path(args.run_dir)
+    pack = load_pack(Path(args.pack_dir), require_rubrics=True)
+    answers = read_jsonl(run / "answers.jsonl", AnswerRecord)
+    key = json.loads((run / "blind_key.json").read_text())
+    grades = read_jsonl(run / "ai_grades.jsonl", AnswerGrade)
+    validation = ValidationReport.model_validate_json((run / "validation.json").read_text())
+    rows = build_results(answers, key, grades, pack)
+    write_jsonl(run / "results.jsonl", rows)
+    (run / "report.md").write_text(render_markdown(summarize(rows), pack, answers, validation))
+    print(f"wrote {run / 'report.md'} ({len(rows)} results)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="faithful-eval",
@@ -219,6 +241,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--grader", required=True)
     p.add_argument("--second-grader")
     p.set_defaults(func=_validate_grader)
+
+    p = sub.add_parser("report", help="unblind, summarize and write report.md")
+    p.add_argument("run_dir")
+    p.add_argument("pack_dir")
+    p.set_defaults(func=_report)
 
     return parser
 

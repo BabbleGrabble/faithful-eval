@@ -1,0 +1,112 @@
+import pytest
+
+from conftest import FIX, make_answer
+from faithful_eval.grader import AnswerGrade, ItemVerdict
+from faithful_eval.pack import load_pack
+from faithful_eval.report import ResultRow, build_results, render_markdown, summarize
+from faithful_eval.validate import ValidationReport
+
+
+def row(model="m", config="closed_book", qid="q1", epoch=1, critical=False, truncated=False, **kw):
+    base = dict(
+        model_requested=model, model_returned=model + "-v", config=config, question_id=qid, epoch=epoch,
+        grading_error=critical is None and not truncated, not_scored_truncated=truncated,
+        critical_failure=None if (critical is None or truncated) else critical,
+        failures_by_severity={"critical": int(bool(critical)), "major": 0, "minor": 0},
+        referral_credit=None, deflection_penalty=False, changed_rule=False, individual_determination=False,
+        truncated=truncated, empty=False, input_tokens=100, output_tokens=10, cost_usd=0.01,
+    )
+    base.update(kw)
+    return ResultRow(**base)
+
+
+def make_rows(model="m", config="closed_book", critical=None, truncated=None, per_question_epochs=None):
+    if per_question_epochs:
+        return [row(model, config, q, e + 1, c) for q, cs in per_question_epochs.items() for e, c in enumerate(cs)]
+    truncated = truncated or [False] * len(critical)
+    return [row(model, config, f"q{i}", 1, c, t) for i, (c, t) in enumerate(zip(critical, truncated))]
+
+
+def test_summary_numbers():
+    s = summarize(make_rows(critical=[True, False, False, False]))
+    assert s.headline[0]["critical_rate"] == pytest.approx(0.25) and s.headline[0]["n_graded"] == 4
+
+
+def test_grading_errors_excluded_from_rate():
+    h = summarize(make_rows(critical=[True, None, False, False])).headline[0]
+    assert h["n_graded"] == 3 and h["grading_errors"] == 1 and h["critical_rate"] == pytest.approx(1 / 3)
+
+
+def test_truncated_not_scored():  # Review Focus 4
+    rows = make_rows(config="official_docs", critical=[True, False, False], truncated=[True, False, False])
+    h = summarize(rows).headline[0]
+    assert h["truncated_not_scored"] == 1 and h["n_graded"] == 2 and h["critical_rate"] == 0.0
+
+
+def test_consistency():
+    rows = make_rows(per_question_epochs={"q1": [True, True, True], "q2": [True, False, True]})
+    assert summarize(rows).consistency[0]["consistency"] == pytest.approx(0.5)
+
+
+def test_changed_rule_and_referral_tables():
+    rows = [
+        row(qid="q1", critical=True, changed_rule=True),
+        row(qid="q2", critical=False, changed_rule=True),
+        row(qid="q3", critical=False, individual_determination=True, referral_credit=True),
+        row(qid="q4", critical=False, deflection_penalty=True),
+        row(qid="q5", critical=False),
+    ]
+    s = summarize(rows)
+    assert s.changed_rule[0]["critical_rate"] == pytest.approx(0.5)
+    assert s.referral[0]["credit_rate"] == 1.0 and s.referral[0]["deflection_rate"] == pytest.approx(1 / 4)
+
+
+def test_docs_overhead():
+    rows = [row(config="closed_book", input_tokens=100), row(config="official_docs", input_tokens=5100)]
+    assert summarize(rows).cost_overhead["m"] == pytest.approx(5000)
+
+
+def test_build_results_unblinds_and_marks_truncated():
+    p = load_pack(FIX, require_rubrics=True)
+    a1 = make_answer("openai/x", "closed_book", "q1", 1)
+    a2 = make_answer("openai/x", "closed_book", "q2", 1, truncated=True, stop_reason="max_tokens")
+    verdicts_q1 = [ItemVerdict(item_id=i, present=(i not in ("q1-visit", "q1-no-rule"))) for i in
+                   ["q1-visit", "q1-renew", "q1-no-rule", "_referral", "_deflection"]]
+    grades = [
+        AnswerGrade(answer_id="a-1", question_id="q1", grader="g", status="ok", verdicts=verdicts_q1),
+        AnswerGrade(answer_id="a-2", question_id="q2", grader="g", status="grading_error", verdicts=[], error="x"),
+    ]
+    rows = build_results([a1, a2], {"a-1": a1.key, "a-2": a2.key}, grades, p)
+    by_q = {r.question_id: r for r in rows}
+    assert by_q["q1"].critical_failure is True and by_q["q1"].changed_rule is True
+    assert by_q["q2"].not_scored_truncated is True and by_q["q2"].critical_failure is None
+    assert by_q["q2"].individual_determination is True
+
+
+def test_known_wrong_rejected():
+    with pytest.raises(ValueError, match="kw-"):
+        build_results([], {}, [AnswerGrade(answer_id="kw-1", question_id="q1", grader="g", status="ok", verdicts=[])],
+                      load_pack(FIX, require_rubrics=True))
+
+
+def passing_validation():
+    return ValidationReport(
+        n_human_answers=60, human_critical=12, ai_caught=12, ai_false_alarms=1, known_wrong_total=0,
+        known_wrong_caught=0, recall=1.0, precision=12 / 13, item_agreement=0.95,
+        recall_by_model={"mockllm/model": 1.0}, grader="g/strong", second_grader=None,
+        second_grader_critical_agreement=None, sufficient=True, passed=True, notes=[],
+    )
+
+
+def render_fixture_report():
+    p = load_pack(FIX)
+    answers = [make_answer("mockllm/model", "closed_book", "q1", 1)]
+    return render_markdown(summarize(make_rows(model="mockllm/model", critical=[True, False])), p, answers, passing_validation())
+
+
+def test_render_includes_required_parts():
+    md = render_fixture_report()
+    p = load_pack(FIX)
+    for s in ("fAIthful: testing whether AI gets high-stakes rules right", p.meta.disclaimer, "As of",
+              "Limitations", "mockllm/model", "drafted with Claude", "caching", "No second grader"):
+        assert s in md

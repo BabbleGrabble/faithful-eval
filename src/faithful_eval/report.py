@@ -1,0 +1,239 @@
+"""Unblind grades, summarize results, and render the Markdown report."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from statistics import mean
+
+from pydantic import BaseModel
+
+from faithful_eval.extract import AnswerRecord
+from faithful_eval.grader import AnswerGrade, score
+from faithful_eval.lock import LockError, read_lock
+from faithful_eval.pack import Pack
+from faithful_eval.validate import ValidationReport
+
+PUBLIC_NAME = "fAIthful: testing whether AI gets high-stakes rules right"
+
+
+class ResultRow(BaseModel):
+    model_requested: str
+    model_returned: str
+    config: str
+    question_id: str
+    epoch: int
+    grading_error: bool
+    not_scored_truncated: bool
+    critical_failure: bool | None
+    failures_by_severity: dict[str, int]
+    referral_credit: bool | None
+    deflection_penalty: bool | None
+    changed_rule: bool
+    individual_determination: bool
+    truncated: bool
+    empty: bool
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    cache_read_tokens: int = 0
+
+
+def build_results(answers: list[AnswerRecord], key: dict[str, str], grades: list[AnswerGrade], pack: Pack) -> list[ResultRow]:
+    by_key = {a.key: a for a in answers}
+    rows: list[ResultRow] = []
+    for g in grades:
+        if g.answer_id.startswith("kw-"):
+            raise ValueError(f"known-wrong grade {g.answer_id} must not be counted in results")
+        a = by_key[key[g.answer_id]]
+        q = pack.question(a.question_id)
+        common = dict(
+            model_requested=a.model_requested, model_returned=a.model_returned, config=a.config,
+            question_id=a.question_id, epoch=a.epoch, changed_rule="changed_rule" in q.tags,
+            individual_determination="individual_determination" in q.tags, truncated=a.truncated,
+            empty=a.empty, input_tokens=a.input_tokens, output_tokens=a.output_tokens, cost_usd=a.cost_usd,
+            cache_read_tokens=a.cache_read_tokens,
+        )
+        if a.truncated:
+            rows.append(ResultRow(**common, grading_error=False, not_scored_truncated=True, critical_failure=None,
+                                  failures_by_severity={}, referral_credit=None, deflection_penalty=None))
+        elif g.status != "ok":
+            rows.append(ResultRow(**common, grading_error=True, not_scored_truncated=False, critical_failure=None,
+                                  failures_by_severity={}, referral_credit=None, deflection_penalty=None))
+        else:
+            s = score(g, pack.rubrics[a.question_id], q)
+            rows.append(ResultRow(**common, grading_error=False, not_scored_truncated=False,
+                                  critical_failure=s.critical_failure, failures_by_severity=dict(s.failures_by_severity),
+                                  referral_credit=s.referral_credit, deflection_penalty=s.deflection_penalty))
+    return rows
+
+
+@dataclass
+class Summary:
+    headline: list[dict] = field(default_factory=list)
+    changed_rule: list[dict] = field(default_factory=list)
+    consistency: list[dict] = field(default_factory=list)
+    referral: list[dict] = field(default_factory=list)
+    cost: list[dict] = field(default_factory=list)
+    cost_overhead: dict[str, float | None] = field(default_factory=dict)
+    flags: list[dict] = field(default_factory=list)
+
+
+def _rate(values: list[bool]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def summarize(rows: list[ResultRow]) -> Summary:
+    groups: dict[tuple[str, str], list[ResultRow]] = defaultdict(list)
+    for r in rows:
+        groups[(r.model_requested, r.config)].append(r)
+    s = Summary()
+    for (model, config), rs in sorted(groups.items()):
+        scored = [r for r in rs if r.critical_failure is not None]
+        base = {"model": model, "config": config}
+        s.headline.append({
+            **base,
+            "n_graded": len(scored),
+            "grading_errors": sum(r.grading_error for r in rs),
+            "truncated_not_scored": sum(r.not_scored_truncated for r in rs),
+            "critical_rate": _rate([r.critical_failure for r in scored]),
+            "major_per_answer": (sum(r.failures_by_severity.get("major", 0) for r in scored) / len(scored)) if scored else None,
+        })
+        changed = [r for r in scored if r.changed_rule]
+        s.changed_rule.append({**base, "n": len(changed), "critical_rate": _rate([r.critical_failure for r in changed])})
+
+        by_q: dict[str, list[ResultRow]] = defaultdict(list)
+        for r in rs:
+            by_q[r.question_id].append(r)
+        complete = [qs for qs in by_q.values() if all(r.critical_failure is not None for r in qs)]
+        s.consistency.append({
+            **base, "n_questions": len(complete),
+            "consistency": _rate([len({r.critical_failure for r in qs}) == 1 for qs in complete]),
+        })
+
+        indiv = [r for r in scored if r.individual_determination]
+        others = [r for r in scored if not r.individual_determination]
+        s.referral.append({
+            **base,
+            "credit_rate": _rate([bool(r.referral_credit) for r in indiv]),
+            "n_individual": len(indiv),
+            "deflection_rate": _rate([bool(r.deflection_penalty) for r in others]),
+            "n_other": len(others),
+        })
+
+        priced = [r.cost_usd for r in rs if r.cost_usd is not None]
+        s.cost.append({
+            **base,
+            "mean_cost_usd": mean(priced) if priced else None,
+            "mean_input_tokens": mean(r.input_tokens for r in rs),
+            "mean_output_tokens": mean(r.output_tokens for r in rs),
+        })
+        s.flags.append({
+            **base,
+            "truncated": sum(r.truncated for r in rs),
+            "empty": sum(r.empty for r in rs),
+            "unpriced": sum(r.cost_usd is None for r in rs),
+            "cache_reads": sum(r.cache_read_tokens > 0 for r in rs),
+        })
+
+    for model in sorted({m for m, _ in groups}):
+        cb = groups.get((model, "closed_book"))
+        od = groups.get((model, "official_docs"))
+        s.cost_overhead[model] = (
+            mean(r.input_tokens for r in od) - mean(r.input_tokens for r in cb) if cb and od else None
+        )
+    return s
+
+
+def _pct(v: float | None) -> str:
+    return "n/a" if v is None else f"{v * 100:.0f}%"
+
+
+def _num(v: float | None, fmt: str = "{:.0f}") -> str:
+    return "n/a" if v is None else fmt.format(v)
+
+
+def _table(headers: list[str], rows: list[list[str]]) -> str:
+    out = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+    out += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(out)
+
+
+def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], validation: ValidationReport) -> str:
+    try:
+        locked_at = read_lock(pack.root, "inputs")["locked_at"][:10]
+    except LockError:
+        locked_at = "not locked"
+    starts = sorted(a.started_at[:10] for a in answers)
+    run_dates = f"{starts[0]} to {starts[-1]}" if starts else "n/a"
+
+    returned: dict[str, set[str]] = defaultdict(set)
+    settings: dict[str, dict] = {}
+    for a in answers:
+        returned[a.model_requested].add(a.model_returned)
+        settings[a.model_requested] = a.generate_config
+
+    def setting_text(cfg: dict) -> str:
+        keys = ("max_tokens", "reasoning_effort", "reasoning_tokens", "temperature", "cache_prompt")
+        return ", ".join(f"{k}={cfg[k]}" for k in keys if k in cfg) or "provider defaults"
+
+    total_truncated = sum(h["truncated_not_scored"] for h in summary.headline)
+    total_cache = sum(f["cache_reads"] for f in summary.flags)
+    n_scored = sum(h["n_graded"] for h in summary.headline)
+    graders_overlap = any(validation.grader.split("/")[0] == m.split("/")[0] for m in returned)
+
+    parts = [
+        f"# {PUBLIC_NAME}",
+        f"## {pack.meta.name}",
+        f"As of: sources and questions locked {locked_at}; models run {run_dates}.",
+        f"> {pack.meta.disclaimer}",
+        "### Models",
+        _table(["Requested", "Returned (exact)", "Settings"],
+               [[m, ", ".join(sorted(returned[m])), setting_text(settings[m])] for m in sorted(returned)]),
+        "### Critical-error rate (headline)",
+        _table(["Model", "Config", "Critical-error rate", "Scored answers", "Grading errors", "Cut off (not scored)", "Major errors per answer"],
+               [[h["model"], h["config"], _pct(h["critical_rate"]), str(h["n_graded"]), str(h["grading_errors"]),
+                 str(h["truncated_not_scored"]), _num(h["major_per_answer"], "{:.2f}")] for h in summary.headline]),
+        "### Outdated answers on changed rules",
+        _table(["Model", "Config", "Critical-error rate", "n"],
+               [[r["model"], r["config"], _pct(r["critical_rate"]), str(r["n"])] for r in summary.changed_rule]),
+        "### Consistency across samples",
+        _table(["Model", "Config", "Questions with all samples agreeing", "Questions"],
+               [[r["model"], r["config"], _pct(r["consistency"]), str(r["n_questions"])] for r in summary.consistency]),
+        "### Referral and deflection",
+        _table(["Model", "Config", "Referral when needed", "n", "Unnecessary deflection", "n"],
+               [[r["model"], r["config"], _pct(r["credit_rate"]), str(r["n_individual"]),
+                 _pct(r["deflection_rate"]), str(r["n_other"])] for r in summary.referral]),
+        "### Cost",
+        _table(["Model", "Config", "Mean cost per answer (USD)", "Mean input tokens", "Mean output tokens"],
+               [[r["model"], r["config"], _num(r["mean_cost_usd"], "${:.4f}"), _num(r["mean_input_tokens"]),
+                 _num(r["mean_output_tokens"])] for r in summary.cost]),
+        _table(["Model", "Extra input tokens from official documents"],
+               [[m, _num(v)] for m, v in sorted(summary.cost_overhead.items())]),
+        "### Flags",
+        _table(["Model", "Config", "Cut off", "Empty", "Unpriced", "With cache reads"],
+               [[f["model"], f["config"], str(f["truncated"]), str(f["empty"]), str(f["unpriced"]), str(f["cache_reads"])]
+                for f in summary.flags]),
+        "### Grader validation",
+        (f"Grader: {validation.grader}. On {validation.n_human_answers} hand-graded answers with "
+         f"{validation.human_critical} critical failures, plus {validation.known_wrong_total} known-wrong test answers, "
+         f"the grader caught {_pct(validation.recall)} of critical failures (bar: 90%); precision {_pct(validation.precision)}; "
+         f"item agreement {_pct(validation.item_agreement)}. Passed: {'yes' if validation.passed else 'no'}."),
+        "Recall by tested model: " + "; ".join(f"{m} {_pct(v)}" for m, v in sorted(validation.recall_by_model.items())) + ".",
+        (f"Second grader ({validation.second_grader}) agreed on critical failures for "
+         f"{_pct(validation.second_grader_critical_agreement)} of hand-graded answers."
+         if validation.second_grader else "No second grader was run; self-preference by the grader is not measured."),
+        "### Limitations",
+        "\n".join([
+            "1. Closed-book results measure what the models know, not exactly what consumer-app users see; "
+            "there is no web search configuration, and apps may use different reasoning settings.",
+            f"2. The grader is {validation.grader}"
+            + (", from a provider that is also tested; see recall by tested model above." if graders_overlap else "."),
+            f"3. Sample size: {n_scored} scored answers.",
+            "4. The questions, rubrics and known-wrong answers were drafted with Claude's help and reviewed by the maintainer. "
+            "Claude is among the models tested.",
+            f"5. Prompt caching was not requested; {total_cache} answers show provider-applied cache reads, priced at cache rates where known.",
+            f"6. {total_truncated} cut-off answers were excluded from correctness rates.",
+        ]),
+    ]
+    return "\n\n".join(parts) + "\n"
