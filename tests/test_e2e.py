@@ -12,7 +12,10 @@ from faithful_eval.pack import load_pack
 from faithful_eval.validate import ValidationReport
 
 
-def test_end_to_end(tmp_path, capsys):
+def test_end_to_end(tmp_path, capsys, monkeypatch):
+    import faithful_eval.provenance as pv
+
+    monkeypatch.setattr(pv, "repo_state", lambda root=None: ("abc1234", []))  # the working tree may be mid-edit
     pack = copy_fixture(tmp_path)
     run = tmp_path / "run"
     (tmp_path / "models.yaml").write_text("mock: {model: mockllm/model, reasoning_effort: none}\n")

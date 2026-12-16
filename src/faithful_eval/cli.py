@@ -43,13 +43,30 @@ def _verify_lock(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    from faithful_eval.inspect_task import load_models, run_matrix
-    from faithful_eval.lock import LockError
+    from datetime import date
+
+    from faithful_eval import inspect_task, provenance
+    from faithful_eval.lock import LockError, verify_lock
 
     try:
-        logs = run_matrix(Path(args.pack_dir), load_models(Path(args.models)), args.epochs, Path(args.log_dir), batch=not args.no_batch,
-                          question_ids=args.questions.split(",") if args.questions else None)
+        verify_lock(Path(args.pack_dir), "inputs")
+        today = date.fromisoformat(args.date) if args.date else date.today()
     except (LockError, ValueError) as e:
+        print(e)
+        return 1
+    commit, dirty = provenance.repo_state()
+    if dirty:
+        print("refusing to run with uncommitted changes in src/ or config/ (commit them first, so the run "
+              "records the code that produced it):\n  " + "\n  ".join(dirty))
+        return 1
+    print(f"prompt date {today.isoformat()} (to resume this run, pass --date {today.isoformat()} with the same --log-dir)")
+    try:
+        logs = inspect_task.run_matrix(
+            Path(args.pack_dir), inspect_task.load_models(Path(args.models)), args.epochs, Path(args.log_dir),
+            batch=not args.no_batch, question_ids=args.questions.split(",") if args.questions else None,
+            today=today, git_commit=commit,
+        )
+    except (LockError, ValueError, RuntimeError) as e:
         print(e)
         return 1
     print(f"wrote {len(logs)} logs to {args.log_dir}")
@@ -213,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--log-dir", required=True)
     p.add_argument("--questions", help="comma-separated question ids to run (default: all), e.g. for a dry run")
     p.add_argument("--no-batch", action="store_true", help="send requests directly instead of through provider batch APIs")
+    p.add_argument("--date", help="date stated in every prompt, YYYY-MM-DD (default: today); pass the original date to resume")
     p.set_defaults(func=_run)
 
     p = sub.add_parser("extract", help="extract answer records from Inspect logs")

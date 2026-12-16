@@ -80,6 +80,7 @@ class AnswerRecord(BaseModel):
     cache_write_tokens: int
     cost_usd: float | None
     prompt_date: str | None = None  # the date stated to the model; None for runs before the date line existed
+    git_commit: str | None = None  # the code that produced the run; None for runs before it was recorded
 
     @property
     def key(self) -> str:
@@ -127,6 +128,7 @@ def extract_answers(log_paths: list[Path], pricing: dict[str, Price]) -> list[An
                     pack_version=md["pack_version"],
                     inputs_digest=md["inputs_digest"],
                     prompt_date=md.get("prompt_date"),
+                    git_commit=md.get("git_commit"),
                     text=text,
                     stop_reason=stop_reason,
                     truncated=stop_reason in ("max_tokens", "model_length"),  # both mean the answer was cut off

@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from inspect_ai import Task, eval as inspect_eval, task
+from inspect_ai import Task, eval_set, task
+from inspect_ai.log import read_eval_log
 from inspect_ai.dataset import Sample
 from inspect_ai.model import ChatMessageSystem, ChatMessageUser, GenerateConfig
 from inspect_ai.solver import generate
@@ -62,7 +63,7 @@ def _to_inspect(messages: list[dict[str, str]]):
 
 
 def build_task(pack: str | Path, config: Config, generate_config: GenerateConfig | None = None,
-               today: date | None = None) -> Task:
+               today: date | None = None, model: str | None = None, git_commit: str | None = None) -> Task:
     pack_root = Path(pack)
     today = today or date.today()
     digest = verify_lock(pack_root, "inputs")
@@ -78,6 +79,7 @@ def build_task(pack: str | Path, config: Config, generate_config: GenerateConfig
                 "pack_version": p.meta.version,
                 "inputs_digest": digest,
                 "prompt_date": today.isoformat(),
+                "git_commit": git_commit,
             },
         )
         for q in p.questions
@@ -87,6 +89,8 @@ def build_task(pack: str | Path, config: Config, generate_config: GenerateConfig
         solver=[generate()],
         config=generate_config or GenerateConfig(max_tokens=MAX_TOKENS),
         name=f"faithful_{p.meta.id}_{config}",
+        model=model,
+        metadata={"prompt_date": today.isoformat(), "git_commit": git_commit, "inputs_digest": digest},
         fail_on_error=False,  # record errored samples instead of aborting the run
     )
 
@@ -97,28 +101,51 @@ def faithful(pack: str, config: str) -> Task:
     return build_task(pack, config)  # type: ignore[arg-type]
 
 
-def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True,
-               question_ids: list[str] | None = None, today: date | None = None) -> list[Path]:
-    """Run every model x config with the given epochs (optionally a subset of questions); return the log file paths.
+def _prompt_dates_in(log_dir: Path) -> set[str]:
+    dates = set()
+    for path in Path(log_dir).glob("*.eval"):
+        d = (read_eval_log(str(path), header_only=True).eval.metadata or {}).get("prompt_date")
+        if d:
+            dates.add(d)
+    return dates
 
-    Every prompt in the run states the same date (today unless given), even if a batch finishes the next day.
+
+def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True,
+               question_ids: list[str] | None = None, today: date | None = None,
+               git_commit: str | None = None) -> list[Path]:
+    """Run every model x config together as one Inspect eval set; return the log file paths.
+
+    All tasks run in parallel (each provider's batches proceed at once). The eval set is resumable: rerunning
+    the same command with the same log_dir and date reuses finished work and retries only what is missing.
+    Every prompt in the run states the same date (today unless given), so a resumed run must pass that date.
     """
-    today = today or date.today()
     verify_lock(Path(pack_dir), "inputs")
     if question_ids is not None:
         known = {q.id for q in load_pack(Path(pack_dir)).questions}
         unknown = [q for q in question_ids if q not in known]
         if unknown:
             raise ValueError("unknown question: " + ", ".join(unknown))
-    paths: list[Path] = []
-    for spec in models.values():
-        for config in CONFIGS:
-            t = build_task(pack_dir, config, generate_config_for(spec, batch), today)
-            logs = inspect_eval(
-                t, model=spec.model, epochs=epochs, log_dir=str(log_dir), display="none", sample_id=question_ids
-            )
-            for log in logs:
-                if log.status != "success":
-                    raise RuntimeError(f"run failed for {spec.model} {config}: {log.status} {log.error}")
-                paths.append(Path(log.location))
-    return paths
+    today = today or date.today()
+    other = _prompt_dates_in(log_dir) - {today.isoformat()}
+    if other:
+        d = sorted(other)[0]
+        raise ValueError(f"{log_dir} already holds a run whose prompts state {d}; to resume it, pass --date {d}, "
+                         "or use a new --log-dir")
+    tasks = [
+        build_task(pack_dir, config, generate_config_for(spec, batch), today, model=spec.model, git_commit=git_commit)
+        for spec in models.values() for config in CONFIGS
+    ]
+    ok, logs = eval_set(tasks, log_dir=str(log_dir), epochs=epochs, sample_id=question_ids, max_tasks=len(tasks),
+                        display="none")
+    if not ok:
+        done = sum(1 for log in logs if log.status == "success")
+        raise RuntimeError(f"{len(tasks) - done} of {len(tasks)} tasks did not finish; rerun the same command "
+                           f"(same --log-dir, --date {today.isoformat()}) to resume")
+    return [_local_path(log.location) for log in logs]
+
+
+def _local_path(location: str) -> Path:
+    # Inspect reports reused logs as file: URIs and new ones as plain paths
+    from urllib.parse import unquote, urlparse
+
+    return Path(unquote(urlparse(location).path)) if location.startswith("file:") else Path(location)
