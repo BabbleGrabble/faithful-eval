@@ -1,8 +1,5 @@
-# Filled on the run date. One entry per tested model.
-# model: an Inspect model string, provider/model-id, using the current exact id from the provider's docs.
-# Every entry must set reasoning_effort (none|minimal|low|medium|high|xhigh|max) or reasoning_tokens.
-# Use reasoning_effort: none for non-reasoning models. The choice is recorded in every answer record.
-#
-# openai:    {model: openai/<model-id>, reasoning_effort: medium}
-# anthropic: {model: anthropic/<model-id>, reasoning_tokens: 8000}
-# google:    {model: google/<model-id>, reasoning_effort: medium}
+# Models under test, chosen 2026-12-15: each provider's most capable generally available model.
+# Reasoning effort is explicit and the same for all three ("high" is the highest level all three offer).
+openai: {model: openai/gpt-6.3-astra, reasoning_effort: high}
+anthropic: {model: anthropic/claude-fable-5-2, reasoning_effort: high}
+google: {model: google/gemini-4-carbon, reasoning_effort: high}

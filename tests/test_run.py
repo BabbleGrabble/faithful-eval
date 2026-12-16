@@ -74,3 +74,30 @@ def test_cli_run_refuses_unlocked(tmp_path, capsys):
     (tmp_path / "m.yaml").write_text("mock: {model: mockllm/model, reasoning_effort: none}\n")
     rc = main(["run", str(copy_fixture(tmp_path)), "--models", str(tmp_path / "m.yaml"), "--epochs", "1", "--log-dir", str(tmp_path / "l")])
     assert rc == 1 and "not locked: inputs" in capsys.readouterr().out
+
+
+def test_run_matrix_question_subset(tmp_path):
+    pack = copy_fixture(tmp_path)
+    write_lock(pack, "inputs")
+    logs = run_matrix(pack, MOCK, epochs=1, log_dir=tmp_path / "logs", batch=False, question_ids=["q2"])
+    assert len(logs) == 2
+    for p in logs:
+        assert [s.id for s in read_eval_log(p).samples] == ["q2"]
+
+
+def test_run_matrix_rejects_unknown_question(tmp_path):
+    pack = copy_fixture(tmp_path)
+    write_lock(pack, "inputs")
+    with pytest.raises(ValueError, match="unknown question: zz"):
+        run_matrix(pack, MOCK, epochs=1, log_dir=tmp_path / "logs", question_ids=["q1", "zz"])
+
+
+def test_cli_run_questions_option(tmp_path, capsys):
+    from faithful_eval.cli import main
+
+    pack = copy_fixture(tmp_path)
+    write_lock(pack, "inputs")
+    (tmp_path / "m.yaml").write_text("mock: {model: mockllm/model, reasoning_effort: none}\n")
+    rc = main(["run", str(pack), "--models", str(tmp_path / "m.yaml"), "--epochs", "1",
+               "--log-dir", str(tmp_path / "l"), "--no-batch", "--questions", "q1"])
+    assert rc == 0 and "wrote 2 logs" in capsys.readouterr().out

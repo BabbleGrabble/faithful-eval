@@ -1,6 +1,12 @@
-# Filled on the run date from each provider's pricing page. Keys match config/models.yaml model strings.
-# Prices are US dollars per million tokens at list (non-batch) rates. Cache rates are optional; when missing,
-# cache tokens are priced at the input rate (with a warning). batch_multiplier is the provider's batch discount
-# (0.5 = half price); runs use batch processing by default, and a batch run without it is priced at list rates (with a warning).
-#
-# openai/<model-id>: {input_per_mtok: 0.0, output_per_mtok: 0.0, cache_read_per_mtok: 0.0, batch_multiplier: 0.5, as_of: 2026-12-XX, source_url: "https://..."}
+# US dollars per million tokens at list (non-batch) rates, from each provider's official pricing page on the as_of date.
+# batch_multiplier is the provider's batch discount (0.5 = half price). Cache rates are optional; when missing,
+# cache tokens are priced at the input rate (with a warning).
+openai/gpt-6.3-astra:  # short-context rates (prompts up to 272,000 tokens); cache write = 30-minute write
+  {input_per_mtok: 8.0, output_per_mtok: 40.0, cache_read_per_mtok: 0.40, cache_write_per_mtok: 10.0, batch_multiplier: 0.5,
+   as_of: 2026-12-15, source_url: "https://developers.openai.com/api/docs/pricing"}
+anthropic/claude-fable-5-2:  # cache write = 5-minute write
+  {input_per_mtok: 8.0, output_per_mtok: 40.0, cache_read_per_mtok: 0.20, cache_write_per_mtok: 10.0, batch_multiplier: 0.5,
+   as_of: 2026-12-15, source_url: "https://platform.claude.com/docs/en/about-claude/pricing"}
+google/gemini-4-carbon:  # implicit caching only; cache writes listed at 1.25x input from 2027-01-12 (not yet)
+  {input_per_mtok: 4.0, output_per_mtok: 20.0, cache_read_per_mtok: 0.20, cache_write_per_mtok: 4.0, batch_multiplier: 0.5,
+   as_of: 2026-12-15, source_url: "https://aistudio.google.com/docs/pricing"}

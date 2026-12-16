@@ -93,15 +93,21 @@ def faithful(pack: str, config: str) -> Task:
     return build_task(pack, config)  # type: ignore[arg-type]
 
 
-def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True) -> list[Path]:
-    """Run every model x config with the given epochs; return the log file paths."""
+def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True,
+               question_ids: list[str] | None = None) -> list[Path]:
+    """Run every model x config with the given epochs (optionally a subset of questions); return the log file paths."""
     verify_lock(Path(pack_dir), "inputs")
+    if question_ids is not None:
+        known = {q.id for q in load_pack(Path(pack_dir)).questions}
+        unknown = [q for q in question_ids if q not in known]
+        if unknown:
+            raise ValueError("unknown question: " + ", ".join(unknown))
     paths: list[Path] = []
     for spec in models.values():
         for config in CONFIGS:
             t = build_task(pack_dir, config, generate_config_for(spec, batch))
             logs = inspect_eval(
-                t, model=spec.model, epochs=epochs, log_dir=str(log_dir), display="none"
+                t, model=spec.model, epochs=epochs, log_dir=str(log_dir), display="none", sample_id=question_ids
             )
             for log in logs:
                 if log.status != "success":
