@@ -54,6 +54,13 @@
 - **Publish:**
     - the open repository (code MIT, questions CC BY 4.0; no holdout in Phase 1)
     - one public write-up with an as-of date and the "measures AI accuracy, not advice about benefits" disclaimer
+- **Phase 1 write-up: a technical blog post for people who build and evaluate AI products.** In Phase 1 this audience comes first. §2's order (families first) applies from the round that adds the plain-language one-pager. The post's shape:
+    - It opens with one quoted failure.
+    - **Main finding:** closed-book compared with official documents provided: how much the documents cut errors, and what they cost.
+    - The design choices are explained in the post itself: inputs and answer keys locked before running, blind grading, checking the grader against planted errors, and limitations.
+    - The general lesson is stale knowledge about changed rules. Medi-Cal is the example.
+    - **No rankings in the post.** Per-model tables appear only in the generated technical report, which the post links to.
+    - The plain-language one-pager for families and helpers waits for a later phase, until a practitioner wants to distribute it.
 
 **Phase 1 anti-goals:** all of §4 still applies:
 
@@ -68,13 +75,15 @@
 2. Spanish (Sets 1 and 2)
 3. more questions and topic areas (renewals, process, Covered California boundary, disambiguation)
 4. private holdout
-5. outside expert reviewers
+5. outside expert reviewers, starting with a practitioner who reviews the answer key (rubrics)
 6. consumer-app spot checks
 7. citation-accuracy scoring
 8. the tenants'-rights topic pack
 9. longer disclosure window, about 1 week, with fuller findings
+10. let others run the suite against their own system, such as a benefits chatbot or a model with retrieval, with documented steps
+11. the plain-language one-pager for families and helpers, once a practitioner wants to distribute it
 
-Each round is a re-run with a short follow-up post, and §6–§9 describe the full end state.
+Each round is a re-run with a short follow-up post, and §6–§9 describe the full end state. Separately from these rounds, the suite is re-run when the rules change (new guidance, court decisions, federal approvals) or when the tested models change.
 
 **Phase 1 timeline:**
 
@@ -301,13 +310,15 @@ After Phase 1 (§0), each round is a re-run plus a short follow-up post, in this
 2. Spanish
 3. more questions and topic areas
 4. private holdout
-5. outside reviewers
+5. outside reviewers, starting with a practitioner who reviews the answer key (rubrics)
 6. consumer-app spot checks
 7. citation-accuracy scoring
 8. tenants'-rights topic pack
 9. longer lab disclosure window
+10. let others run the suite against their own system (a benefits chatbot, a model with retrieval), with documented steps for plugging in a custom model or endpoint
+11. plain-language one-pager for families and helpers, once a practitioner wants to distribute it
 
-Re-runs also happen after major model updates and after guidance changes. Pacing is the maintainer's choice. Ideally several rounds land while 2027 renewals are under way, but no date is fixed.
+Re-runs also happen when the rules change (new guidance, court decisions, federal approvals) and when the tested models change, and each re-run is compared against the exact model identifiers and source lock it replaces. Pacing is the maintainer's choice. Ideally several rounds land while 2027 renewals are under way, but no date is fixed.
 
 ## 10. Left to the builder
 
