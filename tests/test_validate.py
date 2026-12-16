@@ -152,7 +152,8 @@ def test_cli_validate_grader(tmp_path, capsys):
         w.writerows(rows)
     write_jsonl(tmp_path / "ai_grades.jsonl", ai)
     (tmp_path / "blind_key.json").write_text(json.dumps(key))
-    rc = main(["validate-grader", str(tmp_path), str(FIX), "--grader", "mockllm/model"])
+    rc = main(["validate-grader", str(tmp_path), str(FIX), "--grader", "mockllm/model",
+               "--grader-effort", "medium", "--second-grader-effort", "low", "--no-batch"])
     assert rc == 1  # only 2 failures: insufficient
     report = json.loads((tmp_path / "validation.json").read_text())
     assert report["human_critical"] == 2 and report["sufficient"] is False

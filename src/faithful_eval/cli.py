@@ -114,7 +114,8 @@ def _grade(args: argparse.Namespace) -> int:
     pack = load_pack(Path(args.pack_dir), require_rubrics=True)
     blind = read_jsonl(Path(args.blind_answers), BlindAnswer)
     try:
-        grades = asyncio.run(grade_all(blind, pack, args.grader, args.concurrency))
+        grades = asyncio.run(grade_all(blind, pack, args.grader, args.concurrency,
+                                       reasoning_effort=args.grader_effort, batch=not args.no_batch))
     except LockError as e:
         print(e)
         return 1
@@ -143,14 +144,16 @@ def _validate_grader(args: argparse.Namespace) -> int:
     kw_grades: list[AnswerGrade] = []
     if known:
         kw_blind = [BlindAnswer(answer_id=f"kw-{k.id}", question_id=k.question_id, text=redact_identity(k.text)) for k in known]
-        kw_grades = asyncio.run(grade_all(kw_blind, pack, args.grader))
+        kw_grades = asyncio.run(grade_all(kw_blind, pack, args.grader,
+                                          reasoning_effort=args.grader_effort, batch=not args.no_batch))
         write_jsonl(run / "known_wrong_grades.jsonl", kw_grades)
 
     second = None
     if args.second_grader:
         human_ids = {h.answer_id for h in human}
         blind = [b for b in read_jsonl(run / "blind_answers.jsonl", BlindAnswer) if b.answer_id in human_ids]
-        second = asyncio.run(grade_all(blind, pack, args.second_grader))
+        second = asyncio.run(grade_all(blind, pack, args.second_grader,
+                                       reasoning_effort=args.second_grader_effort, batch=not args.no_batch))
         write_jsonl(run / "second_grader_grades.jsonl", second)
 
     report = validate_grader(human, ai, kw_grades, pack, key, second)
@@ -234,6 +237,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("blind_answers")
     p.add_argument("pack_dir")
     p.add_argument("--grader", required=True)
+    p.add_argument("--grader-effort", help="explicit reasoning effort for the grader, e.g. medium")
+    p.add_argument("--no-batch", action="store_true", help="send grading requests directly instead of through batch APIs")
     p.add_argument("--concurrency", type=int, default=8)
     p.add_argument("--out", required=True)
     p.set_defaults(func=_grade)
@@ -243,6 +248,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("pack_dir")
     p.add_argument("--grader", required=True)
     p.add_argument("--second-grader")
+    p.add_argument("--grader-effort", help="explicit reasoning effort for the grader (use the same value as for grade)")
+    p.add_argument("--second-grader-effort", help="explicit reasoning effort for the second grader")
+    p.add_argument("--no-batch", action="store_true", help="send grading requests directly instead of through batch APIs")
     p.set_defaults(func=_validate_grader)
 
     p = sub.add_parser("report", help="unblind, summarize and write report.md")

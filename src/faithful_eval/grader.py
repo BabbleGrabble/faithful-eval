@@ -25,6 +25,19 @@ class AnswerGrade(BaseModel):
     status: Literal["ok", "grading_error"]
     verdicts: list[ItemVerdict]
     error: str | None = None
+    grader_config: dict = {}
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+
+class GraderReply(BaseModel):
+    text: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 class AnswerScore(BaseModel):
@@ -126,38 +139,60 @@ def parse_grader_output(raw: str, expected_ids: list[str]) -> list[ItemVerdict]:
 
 
 async def grade_answer(
-    answer: BlindAnswer, pack: Pack, generate: Callable[[str], Awaitable[str]], grader_id: str
+    answer: BlindAnswer, pack: Pack, generate: Callable[[str], Awaitable[str | GraderReply]], grader_id: str,
+    grader_settings: dict | None = None,
 ) -> AnswerGrade:
     question = pack.question(answer.question_id)
     rubric = pack.rubrics[answer.question_id]
     prompt = build_grader_prompt(pack, question, rubric, answer.text)
     expected = [i[0] for i in presence_items(pack, answer.question_id)]
     last_error = ""
+    usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
+    base = dict(answer_id=answer.answer_id, question_id=answer.question_id, grader=grader_id,
+                grader_config=grader_settings or {})
     for _ in range(2):
-        raw = await generate(prompt)
+        reply = await generate(prompt)
+        if isinstance(reply, str):
+            reply = GraderReply(text=reply)
+        for k in usage:
+            usage[k] += getattr(reply, k)
         try:
-            verdicts = parse_grader_output(raw, expected)
+            verdicts = parse_grader_output(reply.text, expected)
         except GraderParseError as e:
             last_error = str(e)
             continue
-        return AnswerGrade(answer_id=answer.answer_id, question_id=answer.question_id, grader=grader_id,
-                           status="ok", verdicts=verdicts)
-    return AnswerGrade(answer_id=answer.answer_id, question_id=answer.question_id, grader=grader_id,
-                       status="grading_error", verdicts=[], error=last_error)
+        return AnswerGrade(**base, status="ok", verdicts=verdicts, **usage)
+    return AnswerGrade(**base, status="grading_error", verdicts=[], error=last_error, **usage)
 
 
-async def grade_all(answers: list[BlindAnswer], pack: Pack, grader_model: str, concurrency: int = 8) -> list[AnswerGrade]:
-    from inspect_ai.model import GenerateConfig, get_model
+def grader_config(reasoning_effort: str | None, batch: bool):
+    from inspect_ai.model import GenerateConfig
+
+    return GenerateConfig(temperature=0, reasoning_effort=reasoning_effort, batch=True if batch else None)
+
+
+async def grade_all(answers: list[BlindAnswer], pack: Pack, grader_model: str, concurrency: int = 8,
+                    reasoning_effort: str | None = None, batch: bool = False) -> list[AnswerGrade]:
+    from inspect_ai.model import get_model
 
     from faithful_eval.lock import verify_lock
 
     verify_lock(pack.root, "rubrics")
-    model = get_model(grader_model, config=GenerateConfig(temperature=0))
-    sem = asyncio.Semaphore(concurrency)
+    model = get_model(grader_model, config=grader_config(reasoning_effort, batch))
+    settings = {"reasoning_effort": reasoning_effort, "batch": batch}
+    # batch requests are queued by the provider, so let them all be in flight together
+    sem = asyncio.Semaphore(len(answers) * 2 if batch else concurrency)
 
-    async def generate(prompt: str) -> str:
+    async def generate(prompt: str) -> GraderReply:
         async with sem:
             out = await model.generate(prompt)
-            return out.completion
+            u = out.usage
+            return GraderReply(
+                text=out.completion,
+                input_tokens=(u.input_tokens or 0) if u else 0,
+                output_tokens=(u.output_tokens or 0) if u else 0,
+                cache_read_tokens=(u.input_tokens_cache_read or 0) if u else 0,
+                cache_write_tokens=(u.input_tokens_cache_write or 0) if u else 0,
+            )
 
-    return list(await asyncio.gather(*(grade_answer(a, pack, generate, grader_model) for a in answers)))
+    return list(await asyncio.gather(*(grade_answer(a, pack, generate, grader_model, settings) for a in answers)))

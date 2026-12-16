@@ -6,7 +6,8 @@ import pytest
 from conftest import FIX
 from faithful_eval.blind import BlindAnswer
 from faithful_eval.grader import (
-    AnswerGrade, GraderParseError, ItemVerdict, build_grader_prompt, grade_answer, parse_grader_output, score,
+    AnswerGrade, GraderParseError, ItemVerdict, GraderReply, build_grader_prompt, grade_answer, grader_config,
+    parse_grader_output, score,
 )
 from faithful_eval.pack import load_pack
 
@@ -126,3 +127,46 @@ def test_cli_grade_requires_rubrics_lock_then_runs(tmp_path, capsys):
     assert main(args) == 0
     grades = read_jsonl(tmp_path / "g.jsonl", AnswerGrade)
     assert grades[0].status == "grading_error"  # mockllm default output is not JSON
+
+
+def test_grade_records_usage_across_retries():
+    p = load_pack(FIX, require_rubrics=True)
+    good = json.dumps({"items": [{"id": i, "present": False} for i in ids_for(p, "q1")]})
+    replies = iter([GraderReply(text="garbage", input_tokens=100, output_tokens=40, cache_read_tokens=5),
+                    GraderReply(text=good, input_tokens=100, output_tokens=60)])
+
+    async def gen(prompt):
+        return next(replies)
+
+    g = asyncio.run(grade_answer(BlindAnswer(answer_id="a-1", question_id="q1", text="x"), p, gen, "test"))
+    assert g.status == "ok"
+    assert (g.input_tokens, g.output_tokens, g.cache_read_tokens, g.cache_write_tokens) == (200, 100, 5, 0)
+
+
+def test_plain_string_reply_has_zero_usage():
+    p = load_pack(FIX, require_rubrics=True)
+    good = json.dumps({"items": [{"id": i, "present": False} for i in ids_for(p, "q1")]})
+
+    async def gen(prompt):
+        return good
+
+    g = asyncio.run(grade_answer(BlindAnswer(answer_id="a-1", question_id="q1", text="x"), p, gen, "test"))
+    assert g.input_tokens == 0 and g.output_tokens == 0
+
+
+def test_grader_config_explicit_effort_and_batch():
+    cfg = grader_config("medium", batch=True)
+    assert cfg.temperature == 0 and cfg.reasoning_effort == "medium" and cfg.batch is True
+    cfg = grader_config(None, batch=False)
+    assert cfg.reasoning_effort is None and not cfg.batch
+
+
+def test_cli_grade_accepts_effort_and_no_batch(tmp_path, capsys):
+    from conftest import copy_fixture
+    from faithful_eval.cli import main
+
+    pack = copy_fixture(tmp_path)
+    (tmp_path / "b.jsonl").write_text(json.dumps({"answer_id": "a-1", "question_id": "q1", "text": "x"}) + "\n")
+    rc = main(["grade", str(tmp_path / "b.jsonl"), str(pack), "--grader", "mockllm/model",
+               "--out", str(tmp_path / "g.jsonl"), "--grader-effort", "medium", "--no-batch"])
+    assert rc == 1 and "not locked: rubrics" in capsys.readouterr().out
