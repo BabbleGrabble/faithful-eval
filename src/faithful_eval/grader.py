@@ -151,7 +151,11 @@ async def grade_answer(
     base = dict(answer_id=answer.answer_id, question_id=answer.question_id, grader=grader_id,
                 grader_config=grader_settings or {})
     for _ in range(2):
-        reply = await generate(prompt)
+        try:
+            reply = await generate(prompt)
+        except Exception as e:  # one failed request must not lose the other answers' grades
+            last_error = f"request failed: {type(e).__name__}: {e}"
+            continue
         if isinstance(reply, str):
             reply = GraderReply(text=reply)
         for k in usage:

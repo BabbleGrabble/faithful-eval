@@ -170,3 +170,44 @@ def test_cli_grade_accepts_effort_and_no_batch(tmp_path, capsys):
     rc = main(["grade", str(tmp_path / "b.jsonl"), str(pack), "--grader", "mockllm/model",
                "--out", str(tmp_path / "g.jsonl"), "--grader-effort", "medium", "--no-batch"])
     assert rc == 1 and "not locked: rubrics" in capsys.readouterr().out
+
+
+def test_request_error_is_retried_then_recorded():  # review item 3
+    p = load_pack(FIX, require_rubrics=True)
+    calls = []
+
+    async def gen(prompt):
+        calls.append(prompt)
+        raise ConnectionError("provider unavailable")
+
+    g = asyncio.run(grade_answer(BlindAnswer(answer_id="a-1", question_id="q1", text="x"), p, gen, "test"))
+    assert g.status == "grading_error" and len(calls) == 2 and "provider unavailable" in g.error
+
+
+def test_grade_all_keeps_other_grades_when_one_request_fails(tmp_path, monkeypatch):  # review item 3
+    import inspect_ai.model as im
+
+    from conftest import copy_fixture
+    from faithful_eval.grader import grade_all
+    from faithful_eval.lock import write_lock
+
+    pack_dir = copy_fixture(tmp_path)
+    write_lock(pack_dir, "inputs")
+    write_lock(pack_dir, "rubrics")
+    p = load_pack(pack_dir, require_rubrics=True)
+    good = json.dumps({"items": [{"id": i, "present": False} for i in ids_for(p, "q1")]})
+
+    class Out:
+        completion = good
+        usage = None
+
+    class FakeModel:
+        async def generate(self, prompt):
+            if "BOOM" in prompt:
+                raise RuntimeError("request failed")
+            return Out()
+
+    monkeypatch.setattr(im, "get_model", lambda *a, **k: FakeModel())
+    answers = [BlindAnswer(answer_id=f"a-{i}", question_id="q1", text="BOOM" if i == 2 else "fine") for i in range(4)]
+    grades = asyncio.run(grade_all(answers, p, "fake/model"))
+    assert [g.status for g in grades] == ["ok", "ok", "grading_error", "ok"]
