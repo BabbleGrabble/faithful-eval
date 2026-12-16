@@ -13,7 +13,14 @@ from faithful_eval.extract import AnswerRecord, parse_key
 from faithful_eval.pack import Pack
 
 IDENTITY_PATTERN = re.compile(
-    r"\b(ChatGPT|GPT-?\d[\w.-]*|OpenAI|Claude|Anthropic|Gemini|Bard|Google AI|Google DeepMind)\b",
+    r"\b(ChatGPT|GPT(?:-?\d[\w.-]*)?|o[34](?:-(?:mini|pro))?|OpenAI|Claude|Opus|Sonnet|Haiku|Anthropic"
+    r"|Gemini|Gemma|Bard|Google AI|Google DeepMind|DeepMind)\b",
+    re.IGNORECASE,
+)
+# "Google" is redacted only where it identifies a model's maker ("trained by Google", "Google's AI"), so that
+# advice such as "search Google for your county office" survives blinding.
+GOOGLE_AS_MAKER = re.compile(
+    r"(?<=\bby )Google\b|(?<=\bfrom )Google\b|\bGoogle(?='s\b)|\bGoogle(?= (?:LLC|Inc|model|models|AI|team)\b)",
     re.IGNORECASE,
 )
 
@@ -28,7 +35,7 @@ class BlindAnswer(BaseModel):
 
 
 def redact_identity(text: str) -> str:
-    return IDENTITY_PATTERN.sub("[MODEL]", text)
+    return GOOGLE_AS_MAKER.sub("[MODEL]", IDENTITY_PATTERN.sub("[MODEL]", text))
 
 
 def blind_answers(answers: list[AnswerRecord], seed: int) -> tuple[list[BlindAnswer], dict[str, str]]:

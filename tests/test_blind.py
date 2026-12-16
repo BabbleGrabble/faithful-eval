@@ -64,3 +64,18 @@ def test_cli_blind_and_sheet(tmp_path, capsys):
     assert (tmp_path / "blind_answers.jsonl").exists() and (tmp_path / "blind_key.json").exists()
     assert main(["grading-sheet", str(tmp_path), str(FIX), "--questions", "q1,q2", "--out", str(tmp_path / "s.csv")]) == 0
     assert "8 answers" in capsys.readouterr().out
+
+
+def test_redacts_more_model_and_maker_names():  # review item 7
+    t = ("I'm a large language model, trained by Google. Google DeepMind built me; DeepMind, Gemma, "
+         "Claude Opus, Sonnet and Haiku differ; o3 and o4-mini too. As a GPT model, I can't...")
+    out = redact_identity(t)
+    for name in ("Google", "DeepMind", "Gemma", "Opus", "Sonnet", "Haiku", "o3", "o4-mini", "GPT"):
+        assert name not in out, name
+
+
+def test_google_as_a_tool_is_kept():  # review item 7: only identity uses of "Google" are redacted
+    for t in ("Search Google for your county office", "Use Google Maps to find the office"):
+        assert redact_identity(t) == t
+    assert "Google" not in redact_identity("I'm Gemini, an AI model from Google.")
+    assert "Google" not in redact_identity("Google's AI models can make mistakes.")
