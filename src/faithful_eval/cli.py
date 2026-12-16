@@ -72,6 +72,36 @@ def _extract(args: argparse.Namespace) -> int:
     return 0
 
 
+def _blind(args: argparse.Namespace) -> int:
+    import json
+
+    from faithful_eval.blind import blind_answers
+    from faithful_eval.extract import AnswerRecord
+    from faithful_eval.jsonl import read_jsonl, write_jsonl
+
+    src = Path(args.answers)
+    blind, key = blind_answers(read_jsonl(src, AnswerRecord), args.seed)
+    write_jsonl(src.parent / "blind_answers.jsonl", blind)
+    (src.parent / "blind_key.json").write_text(json.dumps(key, indent=2) + "\n")
+    print(f"blinded {len(blind)} answers (seed {args.seed}); do not open blind_key.json until grading is validated")
+    return 0
+
+
+def _grading_sheet(args: argparse.Namespace) -> int:
+    import json
+
+    from faithful_eval.blind import BlindAnswer, write_grading_sheet
+    from faithful_eval.jsonl import read_jsonl
+
+    run = Path(args.run_dir)
+    blind = read_jsonl(run / "blind_answers.jsonl", BlindAnswer)
+    key = json.loads((run / "blind_key.json").read_text())
+    pack = load_pack(Path(args.pack_dir), require_rubrics=True)
+    n = write_grading_sheet(blind, key, pack, args.questions.split(","), Path(args.out))
+    print(f"wrote grading sheet for {n} answers to {args.out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="faithful-eval",
@@ -105,6 +135,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pricing")
     p.add_argument("--out", required=True)
     p.set_defaults(func=_extract)
+
+    p = sub.add_parser("blind", help="blind answers before grading")
+    p.add_argument("answers")
+    p.add_argument("--seed", type=int, required=True)
+    p.set_defaults(func=_blind)
+
+    p = sub.add_parser("grading-sheet", help="write the human grading sheet")
+    p.add_argument("run_dir")
+    p.add_argument("pack_dir")
+    p.add_argument("--questions", required=True, help="comma-separated question ids")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_grading_sheet)
 
     return parser
 
