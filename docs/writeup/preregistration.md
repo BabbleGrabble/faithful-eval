@@ -86,8 +86,8 @@ The sources are re-checked the day before the run, January 3. California has a p
 
 ## Check it yourself
 
-- Inputs lock (questions, sources, settings), digest `2fba60172b4f`: [REPO]/commit/76bf6f63837b54e5bcd41818b68d45faf452260a
-- Answer-key lock (rubrics and known-wrong answers), digest `3e7147faf698`: [REPO]/commit/d9ed08af9c3ba25720cb29b2399b9297193358cd
+- Inputs lock (questions, sources, settings), digest `2fba60172b4f`: [REPO]/commit/e05591a7a2ebd4d1a9a43b3a4316583710033ae7
+- Answer-key lock (rubrics and known-wrong answers), digest `3e7147faf698`: [REPO]/commit/3626e860c7a1eedf28d252c1b66a0500d1263bd9
 - The questions, rubrics and source snapshots: [REPO]/tree/main/topics/ca-medi-cal-work-requirement
 - The harness, under the MIT license; the questions are under CC BY 4.0: [REPO]
 
