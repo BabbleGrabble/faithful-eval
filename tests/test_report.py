@@ -181,3 +181,53 @@ def test_render_states_recall_on_real_failures_and_basis():  # review items 4, 1
     assert "recall on the 4 real critical failures: 75%" in md
     assert "pooled with 6 known-wrong answers (90%) because there were fewer than 10 real failures" in md
     assert "caught 80% of the hand-marked critical failures" in md
+
+
+def _locked_fixture(tmp_path):
+    from conftest import copy_fixture
+    from faithful_eval.lock import read_lock, write_lock
+
+    pack_dir = copy_fixture(tmp_path)
+    write_lock(pack_dir, "inputs")
+    write_lock(pack_dir, "rubrics")
+    return load_pack(pack_dir, require_rubrics=True), read_lock(pack_dir, "inputs")["digest"], read_lock(pack_dir, "rubrics")["digest"]
+
+
+def test_check_run_accepts_a_consistent_run(tmp_path):  # review item 6
+    from faithful_eval.report import check_run
+
+    p, inputs, rubrics = _locked_fixture(tmp_path)
+    answers = [make_answer(epoch=e, inputs_digest=inputs, prompt_date="2027-01-04") for e in (1, 2)]
+    grades = [AnswerGrade(answer_id="a-1", question_id="q1", grader="g", status="ok", verdicts=[],
+                          inputs_digest=inputs, rubrics_digest=rubrics)]
+    check_run(answers, grades, p)
+
+
+def test_check_run_refuses_answers_from_other_inputs(tmp_path):  # review item 6
+    from faithful_eval.report import check_run
+
+    p, inputs, _ = _locked_fixture(tmp_path)
+    answers = [make_answer(inputs_digest=inputs, prompt_date="2027-01-04"),
+               make_answer(epoch=2, inputs_digest="0" * 64, prompt_date="2027-01-04")]
+    with pytest.raises(ValueError, match="1 answers were generated from inputs other than the current lock"):
+        check_run(answers, [], p)
+
+
+def test_check_run_refuses_mixed_prompt_dates(tmp_path):  # review item 6
+    from faithful_eval.report import check_run
+
+    p, inputs, _ = _locked_fixture(tmp_path)
+    answers = [make_answer(inputs_digest=inputs, prompt_date="2027-01-04"),
+               make_answer(epoch=2, inputs_digest=inputs, prompt_date="2027-01-05")]
+    with pytest.raises(ValueError, match="more than one prompt date: 2027-01-04, 2027-01-05"):
+        check_run(answers, [], p)
+
+
+def test_check_run_refuses_grades_from_other_rubrics(tmp_path):  # review item 6
+    from faithful_eval.report import check_run
+
+    p, inputs, _ = _locked_fixture(tmp_path)
+    grades = [AnswerGrade(answer_id="a-1", question_id="q1", grader="g", status="ok", verdicts=[],
+                          inputs_digest=inputs, rubrics_digest="0" * 64)]
+    with pytest.raises(ValueError, match="1 grades used rubrics other than the current lock"):
+        check_run([make_answer(inputs_digest=inputs, prompt_date="2027-01-04")], grades, p)

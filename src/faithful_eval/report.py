@@ -43,6 +43,27 @@ class ResultRow(BaseModel):
     not_scored_reason: Literal["cut_off", "errored", "empty"] | None = None
 
 
+def check_run(answers: list[AnswerRecord], grades: list[AnswerGrade], pack: Pack) -> None:
+    """Refuse to report a run that mixes inputs, rubrics or prompt dates: its numbers would not describe one test."""
+    from faithful_eval.lock import verify_lock
+
+    inputs = verify_lock(pack.root, "inputs")
+    rubrics = verify_lock(pack.root, "rubrics")
+    problems = []
+    stale = sum(a.inputs_digest != inputs for a in answers)
+    if stale:
+        problems.append(f"{stale} answers were generated from inputs other than the current lock ({inputs[:12]})")
+    dates = sorted({a.prompt_date or "none" for a in answers})
+    if len(dates) > 1:
+        problems.append("answers state more than one prompt date: " + ", ".join(dates))
+    for kind, current in (("inputs", inputs), ("rubrics", rubrics)):
+        n = sum(getattr(g, f"{kind}_digest") not in (None, current) for g in grades)
+        if n:
+            problems.append(f"{n} grades used {kind} other than the current lock ({current[:12]})")
+    if problems:
+        raise ValueError("refusing to report:\n" + "\n".join(problems))
+
+
 def build_results(answers: list[AnswerRecord], key: dict[str, str], grades: list[AnswerGrade], pack: Pack) -> list[ResultRow]:
     by_key = {a.key: a for a in answers}
     rows: list[ResultRow] = []

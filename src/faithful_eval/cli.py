@@ -190,7 +190,8 @@ def _report(args: argparse.Namespace) -> int:
     from faithful_eval.extract import AnswerRecord
     from faithful_eval.grader import AnswerGrade
     from faithful_eval.jsonl import read_jsonl, write_jsonl
-    from faithful_eval.report import build_results, render_markdown, summarize
+    from faithful_eval.lock import LockError
+    from faithful_eval.report import build_results, check_run, render_markdown, summarize
     from faithful_eval.validate import ValidationReport
 
     run = Path(args.run_dir)
@@ -199,6 +200,11 @@ def _report(args: argparse.Namespace) -> int:
     key = json.loads((run / "blind_key.json").read_text())
     grades = read_jsonl(run / "ai_grades.jsonl", AnswerGrade)
     validation = ValidationReport.model_validate_json((run / "validation.json").read_text())
+    try:
+        check_run(answers, grades, pack)
+    except (LockError, ValueError) as e:
+        print(e)
+        return 1
     rows = build_results(answers, key, grades, pack)
     write_jsonl(run / "results.jsonl", rows)
     (run / "report.md").write_text(render_markdown(summarize(rows), pack, answers, validation))
