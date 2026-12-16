@@ -123,6 +123,42 @@ def _grade(args: argparse.Namespace) -> int:
     return 0
 
 
+def _validate_grader(args: argparse.Namespace) -> int:
+    import asyncio
+    import json
+
+    from faithful_eval.blind import BlindAnswer, redact_identity
+    from faithful_eval.grader import AnswerGrade, grade_all
+    from faithful_eval.jsonl import read_jsonl, write_jsonl
+    from faithful_eval.validate import load_known_wrong, read_human_sheet, validate_grader
+
+    run = Path(args.run_dir)
+    pack = load_pack(Path(args.pack_dir), require_rubrics=True)
+    human = read_human_sheet(run / "human_sheet.csv")
+    ai = read_jsonl(run / "ai_grades.jsonl", AnswerGrade)
+    key = json.loads((run / "blind_key.json").read_text())
+
+    known = load_known_wrong(pack)
+    kw_grades: list[AnswerGrade] = []
+    if known:
+        kw_blind = [BlindAnswer(answer_id=f"kw-{k.id}", question_id=k.question_id, text=redact_identity(k.text)) for k in known]
+        kw_grades = asyncio.run(grade_all(kw_blind, pack, args.grader))
+        write_jsonl(run / "known_wrong_grades.jsonl", kw_grades)
+
+    second = None
+    if args.second_grader:
+        human_ids = {h.answer_id for h in human}
+        blind = [b for b in read_jsonl(run / "blind_answers.jsonl", BlindAnswer) if b.answer_id in human_ids]
+        second = asyncio.run(grade_all(blind, pack, args.second_grader))
+        write_jsonl(run / "second_grader_grades.jsonl", second)
+
+    report = validate_grader(human, ai, kw_grades, pack, key, second)
+    (run / "validation.json").write_text(report.model_dump_json(indent=2) + "\n")
+    print(report.model_dump_json(indent=2))
+    print(f"passed: {str(report.passed).lower()}")
+    return 0 if report.passed else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="faithful-eval",
@@ -176,6 +212,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--concurrency", type=int, default=8)
     p.add_argument("--out", required=True)
     p.set_defaults(func=_grade)
+
+    p = sub.add_parser("validate-grader", help="check the AI grader against human grades")
+    p.add_argument("run_dir")
+    p.add_argument("pack_dir")
+    p.add_argument("--grader", required=True)
+    p.add_argument("--second-grader")
+    p.set_defaults(func=_validate_grader)
 
     return parser
 
