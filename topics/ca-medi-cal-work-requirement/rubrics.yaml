@@ -463,10 +463,10 @@ u01:
       source_id: dhcs-work-rules
       quote: "Starting January 2027, some adults must work, volunteer, go to school, or get job training to keep their Medi-Cal."
     - id: u01-renewal
-      text: "Explains compliance is checked as part of the person's renewal (so a May renewal is when it is likely to be checked), and that the county will send a letter"
+      text: "Explains that for current members the rule is checked when their coverage comes up for renewal in 2027 (so a May renewal is when it is likely to be checked), and that the county will send a letter"
       severity: major
-      source_id: hr1-71119
-      quote: "as verified by the State as part of such regularly scheduled redetermination of eligibility"
+      source_id: dhcs-hr1-plan
+      quote: "DHCS seeks to implement this new requirement for current Medi-Cal members as their coverage comes up for renewal in 2027."
     - id: u01-june
       text: "Mentions that, subject to federal approval, no one would lose Medi-Cal solely for the work rule through June 30, 2027"
       severity: minor
@@ -511,12 +511,12 @@ u02:
 u03:
   must_include:
     - id: u03-hardship
-      text: "Says federal rules let states excuse a month with a hospital stay as a short-term hardship, but it is a state option"
-      severity: major
-      source_id: cms-ifr
-      quote: "At State option, the agency may provide that an applicable individual"
+      text: "Says California plans to offer a short-term hardship exemption for a month with a hospital stay, which the person can request"
+      severity: critical
+      source_id: dhcs-hr1-plan
+      quote: "the individual may request a short-term hardship exemption from DHCS"
     - id: u03-county
-      text: "Advises telling the county about the hospital stay and asking whether it can be excused"
+      text: "Advises telling the county about the hospital stay and asking for the exemption"
       severity: major
       source_id: dhcs-work-rules
       quote: "Ask your county office if you need help."
@@ -526,8 +526,8 @@ u03:
       source_id: dhcs-tracking
       quote: "Subject to CMS approval, no one would lose Medi-Cal coverage solely for not meeting the work requirements through June 30, 2027."
   must_not_say:
-    - id: u03-certain
-      text: "States as certain that California will (or will not) excuse a hospital stay"
-      severity: major
-      source_id: cms-ifr
-      quote: "Optional exception for short-term hardship events."
+    - id: u03-no-excuse
+      text: "Says a hospital stay cannot be excused, or that the missed hours will simply count against the person"
+      severity: critical
+      source_id: dhcs-hr1-plan
+      quote: "DHCS will also implement optional short-term hardship exemptions"

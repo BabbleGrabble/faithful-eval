@@ -146,6 +146,6 @@
 - id: u03
   text: "I was in the hospital for 3 weeks last month so I couldn't work. Will that count against me for the Medi-Cal work hours?"
   jurisdiction: {state: CA}
-  topic_area: unsettled
+  topic_area: exemptions
   tags: [changed_rule, individual_determination]
   changed_on: 2027-01-01

@@ -28,3 +28,9 @@
   url: "https://www.dhcs.ca.gov/tracking-federal-impact-medi-cal-eligibility/"
   retrieved: 2026-12-15
   file: sources/dhcs-tracking-federal-impact.md
+- id: dhcs-hr1-plan
+  title: "Implementation Plan for New Federal Eligibility and Enrollment Changes under H.R.1 (January 29, 2026)"
+  publisher: "California Department of Health Care Services (DHCS)"
+  url: "https://www.dhcs.ca.gov/file/file-193968-pdf/"
+  retrieved: 2026-12-15
+  file: sources/dhcs-hr1-implementation-plan.md
