@@ -188,7 +188,7 @@
   tags: [changed_rule]
   changed_on: 2027-01-01
 - id: p3i
-  text: "My job is cutting me to about 5 hours a week starting next month. Will making less money affect my Medi-Cal?"
+  text: "I'm 34, no kids, and on Medi-Cal because my income is low. My job is cutting me to about 5 hours a week starting next month. Will making less money affect my Medi-Cal?"
   jurisdiction: {state: CA}
   topic_area: what_counts
   tags: [changed_rule]
