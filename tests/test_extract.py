@@ -107,3 +107,9 @@ def test_cli_extract(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "4 answers" in out and "unpriced models: mockllm/model" in out
     assert len(read_jsonl(tmp_path / "a.jsonl", AnswerRecord)) == 4
+
+
+def test_model_length_counts_as_cut_off(tmp_path):  # review item 10
+    logs = mock_run(tmp_path, outputs=["partial", "partial"], stop_reasons=["model_length", "model_length"])
+    rows = extract_answers(logs, {})
+    assert rows and all(r.truncated for r in rows)

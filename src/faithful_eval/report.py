@@ -6,6 +6,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from statistics import mean
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 from faithful_eval.extract import AnswerRecord
@@ -37,6 +39,8 @@ class ResultRow(BaseModel):
     output_tokens: int
     cost_usd: float | None
     cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    not_scored_reason: Literal["cut_off", "errored", "empty"] | None = None
 
 
 def build_results(answers: list[AnswerRecord], key: dict[str, str], grades: list[AnswerGrade], pack: Pack) -> list[ResultRow]:
@@ -52,11 +56,14 @@ def build_results(answers: list[AnswerRecord], key: dict[str, str], grades: list
             question_id=a.question_id, epoch=a.epoch, changed_rule="changed_rule" in q.tags,
             individual_determination="individual_determination" in q.tags, truncated=a.truncated,
             empty=a.empty, input_tokens=a.input_tokens, output_tokens=a.output_tokens, cost_usd=a.cost_usd,
-            cache_read_tokens=a.cache_read_tokens,
+            cache_read_tokens=a.cache_read_tokens, cache_write_tokens=a.cache_write_tokens,
         )
-        if a.truncated:
-            rows.append(ResultRow(**common, grading_error=False, not_scored_truncated=True, critical_failure=None,
-                                  failures_by_severity={}, referral_credit=None, deflection_penalty=None))
+        # an answer that failed, came back empty or was cut off says nothing about what the model knows: never scored
+        reason = "errored" if a.errored else "empty" if a.empty else "cut_off" if a.truncated else None
+        if reason:
+            rows.append(ResultRow(**common, grading_error=False, not_scored_truncated=reason == "cut_off",
+                                  critical_failure=None, failures_by_severity={}, referral_credit=None,
+                                  deflection_penalty=None, not_scored_reason=reason))
         elif g.status != "ok":
             rows.append(ResultRow(**common, grading_error=True, not_scored_truncated=False, critical_failure=None,
                                   failures_by_severity={}, referral_credit=None, deflection_penalty=None))
@@ -96,6 +103,8 @@ def summarize(rows: list[ResultRow]) -> Summary:
             "n_graded": len(scored),
             "grading_errors": sum(r.grading_error for r in rs),
             "truncated_not_scored": sum(r.not_scored_truncated for r in rs),
+            "errored_not_scored": sum(r.not_scored_reason == "errored" for r in rs),
+            "empty_not_scored": sum(r.not_scored_reason == "empty" for r in rs),
             "critical_rate": _rate([r.critical_failure for r in scored]),
             "major_per_answer": (sum(r.failures_by_severity.get("major", 0) for r in scored) / len(scored)) if scored else None,
         })
@@ -183,6 +192,8 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
         return ", ".join(f"{k}={cfg[k]}" for k in keys if k in cfg) or "provider defaults"
 
     total_truncated = sum(h["truncated_not_scored"] for h in summary.headline)
+    total_errored = sum(h["errored_not_scored"] for h in summary.headline)
+    total_empty = sum(h["empty_not_scored"] for h in summary.headline)
     total_cache = sum(f["cache_reads"] for f in summary.flags)
     cached_models = sorted(m for m, c in settings.items() if c.get("cache_prompt") is True)
     batch_models = sorted(m for m, c in settings.items() if c.get("batch"))
@@ -204,9 +215,11 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
         _table(["Requested", "Returned (exact)", "Settings"],
                [[m, ", ".join(sorted(returned[m])), setting_text(settings[m])] for m in sorted(returned)]),
         "### Critical-error rate (headline)",
-        _table(["Model", "Config", "Critical-error rate", "Scored answers", "Grading errors", "Cut off (not scored)", "Major errors per answer"],
+        _table(["Model", "Config", "Critical-error rate", "Scored answers", "Grading errors", "Cut off (not scored)",
+                "Errored (not scored)", "Empty (not scored)", "Major errors per answer"],
                [[h["model"], h["config"], _pct(h["critical_rate"]), str(h["n_graded"]), str(h["grading_errors"]),
-                 str(h["truncated_not_scored"]), _num(h["major_per_answer"], "{:.2f}")] for h in summary.headline]),
+                 str(h["truncated_not_scored"]), str(h["errored_not_scored"]), str(h["empty_not_scored"]),
+                 _num(h["major_per_answer"], "{:.2f}")] for h in summary.headline]),
         "### Outdated answers on changed rules",
         _table(["Model", "Config", "Critical-error rate", "n"],
                [[r["model"], r["config"], _pct(r["critical_rate"]), str(r["n"])] for r in summary.changed_rule]),
@@ -246,7 +259,8 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
             "4. The questions, rubrics and known-wrong answers were drafted with Claude's help and reviewed by the maintainer. "
             "Claude is among the models tested.",
             f"5. {cost_note}",
-            f"6. {total_truncated} cut-off answers were excluded from correctness rates.",
+            f"6. {total_truncated} cut-off answers, {total_errored} errored answers and {total_empty} empty answers were excluded "
+            "from correctness rates.",
         ]),
     ]
     return "\n\n".join(parts) + "\n"

@@ -129,7 +129,7 @@ def extract_answers(log_paths: list[Path], pricing: dict[str, Price]) -> list[An
                     prompt_date=md.get("prompt_date"),
                     text=text,
                     stop_reason=stop_reason,
-                    truncated=stop_reason == "max_tokens",
+                    truncated=stop_reason in ("max_tokens", "model_length"),  # both mean the answer was cut off
                     empty=text.strip() == "",
                     errored=errored,
                     input_tokens=input_tokens,

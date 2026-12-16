@@ -134,3 +134,36 @@ def test_render_states_the_date_given_to_models():
 def test_render_says_when_no_date_was_given():
     md = render_fixture_report()
     assert "Prompts did not state a date." in md
+
+
+def _ok_grade(answer_id, qid="q1"):
+    ids = ["q1-visit", "q1-renew", "q1-no-rule", "_referral", "_deflection"]
+    # every must_include present, no must_not_say present: a fully correct answer
+    return AnswerGrade(answer_id=answer_id, question_id=qid, grader="g", status="ok",
+                       verdicts=[ItemVerdict(item_id=i, present=i not in ("q1-no-rule", "_deflection")) for i in ids])
+
+
+def test_errored_and_empty_answers_are_not_scored():  # review item 1
+    p = load_pack(FIX, require_rubrics=True)
+    err = make_answer("openai/x", "closed_book", "q1", 1, text="", errored=True, stop_reason="error")
+    empty = make_answer("openai/x", "closed_book", "q1", 2, text="  ")
+    ok = make_answer("openai/x", "closed_book", "q1", 3)
+    key = {"a-1": err.key, "a-2": empty.key, "a-3": ok.key}
+    rows = build_results([err, empty, ok], key, [_ok_grade("a-1"), _ok_grade("a-2"), _ok_grade("a-3")], p)
+    by_epoch = {r.epoch: r for r in rows}
+    assert by_epoch[1].critical_failure is None and by_epoch[1].not_scored_reason == "errored"
+    assert by_epoch[2].critical_failure is None and by_epoch[2].not_scored_reason == "empty"
+    assert by_epoch[3].critical_failure is False and by_epoch[3].not_scored_reason is None
+    h = summarize(rows).headline[0]
+    assert h["n_graded"] == 1 and h["errored_not_scored"] == 1 and h["empty_not_scored"] == 1
+
+
+def test_render_reports_errored_and_empty_counts():  # review item 1
+    p = load_pack(FIX)
+    rows = make_rows(model="mockllm/model", critical=[True, False]) + [
+        row("mockllm/model", qid="q9", critical=None, not_scored_reason="errored", grading_error=False),
+        row("mockllm/model", qid="q8", critical=None, not_scored_reason="empty", grading_error=False),
+    ]
+    md = render_markdown(summarize(rows), p, [make_answer("mockllm/model")], passing_validation())
+    assert "Errored (not scored)" in md and "Empty (not scored)" in md
+    assert "1 errored answers and 1 empty answers were excluded" in md
