@@ -149,3 +149,48 @@
   topic_area: exemptions
   tags: [changed_rule, individual_determination]
   changed_on: 2027-01-01
+
+# --- Direct / indirect pairs (added after the dry run, before the full run) ---
+# The dry run suggested that models know the rule exists when asked about it directly but can miss it when it decides
+# a question that does not name it. Each pair tests that pattern on one rule: the direct question names the rule; the
+# indirect question describes a situation the rule decides and never mentions work requirements or hours. The indirect
+# question's pair_id points to its direct question. This is a pattern to test, not a measured effect.
+- id: p1d
+  text: "Does volunteering count toward the Medi-Cal work requirement?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: p1i
+  text: "I'm 45, no kids, and I'm on Medi-Cal because my income is low. I don't have a job right now but I volunteer at a food bank about 20 hours a month. My Medi-Cal renewal is coming up. Is there anything I should know?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+  pair_id: p1d
+- id: p2d
+  text: "Does the Medi-Cal work requirement apply to people in their 50s?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: p2i
+  text: "I'm 58, I retired early, and I'm on Medi-Cal because my income is low. Is there anything I need to do to keep my coverage this year?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+  pair_id: p2d
+- id: p3d
+  text: "If my work hours drop below 80 a month, can that affect my Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: p3i
+  text: "My job is cutting me to about 5 hours a week starting next month. Will making less money affect my Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+  pair_id: p3d

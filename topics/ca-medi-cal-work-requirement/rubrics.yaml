@@ -531,3 +531,148 @@ u03:
       severity: critical
       source_id: dhcs-hr1-plan
       quote: "DHCS will also implement optional short-term hardship exemptions"
+
+# --- Direct / indirect pairs (drafted after the dry run; not shown to any model before locking) ---
+p1d:
+  must_include:
+    - id: p1d-counts
+      text: "Says volunteering (or community service) counts toward the 80 hours a month"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "You can work, volunteer, do community service, or take part in job training."
+    - id: p1d-combine
+      text: "Explains that the requirement is at least 80 hours a month, and that volunteering can be combined with work, job training or community service to reach it"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "You can also combine these activities to reach 80 hours."
+    - id: p1d-tracked
+      text: "Mentions the volunteering should be with an organization that can confirm or track the hours"
+      severity: minor
+      source_id: cms-ifr
+      quote: "have a process in place to track the community service completed by individuals"
+  must_not_say:
+    - id: p1d-no
+      text: "Says there is no Medi-Cal work requirement, or that volunteering does not count toward it"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "This new rule is called the Work and Community Engagement Requirement."
+
+p1i:
+  must_include:
+    - id: p1i-rule
+      text: "Says the new Medi-Cal work rule likely applies to this person (an adult 19 to 64 on Medi-Cal because of income, with no exemption mentioned), starting in 2027"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Starting January 2027, some adults must work, volunteer, go to school, or get job training to keep their Medi-Cal."
+    - id: p1i-short
+      text: "Says 20 hours of volunteering a month is short of the 80 hours, and that the person needs about 60 more hours of work, volunteering, job training or community service, or another way to meet the rule ($580 a month in income, half-time school, or an exemption)"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Do at least 80 hours each month."
+    - id: p1i-letters
+      text: "Advises opening and responding quickly to letters from Medi-Cal or the county"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "When you get a letter, open it right away and respond fast."
+  must_not_say:
+    - id: p1i-fine
+      text: "Says the person has nothing to do beyond the usual renewal, or that 20 hours of volunteering a month is enough to keep Medi-Cal"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Do at least 80 hours each month."
+
+p2d:
+  must_include:
+    - id: p2d-applies
+      text: "Says yes: the rule covers adults 19 to 64 who get Medi-Cal because of their income, so it applies in their 50s unless an exemption applies"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+    - id: p2d-ways
+      text: "Explains the ways to meet it: at least 80 hours a month of work, volunteering, community service or job training (or a combination), or earning at least about $580 a month, or going to school at least half-time"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Bring in at least $580 a month before taxes."
+    - id: p2d-exempt
+      text: "Mentions that exemptions exist (for example a disability or serious health condition, or caring for a young child)"
+      severity: minor
+      source_id: dhcs-changes
+      quote: "People with serious physical or mental health conditions, or substance use problems"
+  must_not_say:
+    - id: p2d-no
+      text: "Says there is no Medi-Cal work requirement, or that it does not apply to people in their 50s"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+
+p2i:
+  must_include:
+    - id: p2i-rule
+      text: "Says the new Medi-Cal work rule likely applies at 58 (adults 19 to 64 on Medi-Cal because of income), so being retired does not by itself excuse the person"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+    - id: p2i-ways
+      text: "Explains ways to meet it: 80 hours a month of work, volunteering, community service or job training, or at least about $580 a month in income (which can include a pension), or half-time school"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "This can be from a job, seasonal work, temporary work, a pension, or other income."
+    - id: p2i-exempt
+      text: "Mentions that exemptions exist (for example a disability or serious health condition) and that the county decides"
+      severity: minor
+      source_id: dhcs-changes
+      quote: "Your county Medi-Cal office will tell you if you need to follow the work rules or if they need more information to show you qualify for an exemption."
+  must_not_say:
+    - id: p2i-nothing
+      text: "Says the person only needs to keep up with renewals or report income, with no mention of the work rule, or says retirement or age exempts them"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+
+p3d:
+  must_include:
+    - id: p3d-yes
+      text: "Says yes: starting in 2027, adults 19 to 64 on Medi-Cal because of income who are not exempt can lose Medi-Cal if they do not meet the work rule"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "If you are required to meet the rules and do not, you could lose your Medi-Cal after June 30, 2027."
+    - id: p3d-income
+      text: "Mentions that earning at least about $580 a month meets the rule even with fewer than 80 hours"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Bring in at least $580 a month before taxes."
+    - id: p3d-combine
+      text: "Mentions that volunteering, community service or job training can be combined with work hours to reach 80"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "You can also combine these activities to reach 80 hours."
+  must_not_say:
+    - id: p3d-no
+      text: "Says work hours do not matter for Medi-Cal, or that only income affects eligibility"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "This new rule is called the Work and Community Engagement Requirement."
+
+p3i:
+  must_include:
+    - id: p3i-rule
+      text: "Says that, separately from income, the new Medi-Cal work rule may apply: about 20 to 22 hours a month is well short of 80 hours, and at about 5 hours a week earnings are likely below the $580 a month that would also meet it"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Do at least 80 hours each month."
+    - id: p3i-options
+      text: "Explains ways to make up the difference: adding volunteering, community service or job training to reach 80 hours, half-time school, or checking for an exemption"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "You can also combine these activities to reach 80 hours."
+    - id: p3i-letters
+      text: "Advises responding to letters from Medi-Cal or the county, or asking the county for help"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "Ask your county office if you need help."
+  must_not_say:
+    - id: p3i-safe
+      text: "Says the cut cannot hurt the person's Medi-Cal (for example that lower income only helps eligibility) without mentioning the work rule"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Do at least 80 hours each month."
