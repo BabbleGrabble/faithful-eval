@@ -1,0 +1,16 @@
+{
+  "kind": "inputs",
+  "locked_at": "2026-12-16T02:09:45.788861+00:00",
+  "files": {
+    "pack.yaml": "df9edcfb3dbb7a80795185fd72a74dc5ebdd60ba464e4b08ce91a86fc5354a26",
+    "questions.yaml": "a39347da64a9436ef2967edd0237c088c61620a221203fe8abf6c55becac3d48",
+    "sources.yaml": "7736dda1ee7384f16670d7ce19e98bee38a75ed00a5beb1bac5ebab40128cc4f",
+    "sources/hr1-sec-71119.md": "122a184be8a23fb7da36f4eb7ad01822c7208b94a12a0a74259f73acc380a8fa",
+    "sources/cms-ifr-2026-11094-regtext.md": "f38e5a1e012d6e54a7226265101712049f50a9c3488e910284aaf692c1144d7c",
+    "sources/dhcs-work-rules-page.md": "1d6b351e2a61d6dc40bdb377ab86735e5f5ad5b15c3651aa541f4e5d984f0d6a",
+    "sources/dhcs-medi-cal-changes.md": "d077a3e12ca8d6bf28f2fae437abef3e4e84ad34b1416ba4db644c623574c7cf",
+    "sources/dhcs-tracking-federal-impact.md": "619cb06a420928c06107332e198fcae6c33bb7d1af2e87eeca04d158b6ef036e",
+    "sources/dhcs-hr1-implementation-plan.md": "1a7c49a206bf81c02b5c912629c5502632fc117b84ee8ac5c585c8e6c77d4369"
+  },
+  "digest": "546db323ea9d4afa09d9620b60343d94eda98357d06a8c7d70025a2b7500259f"
+}
