@@ -262,6 +262,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from dotenv import find_dotenv, load_dotenv
+
+    load_dotenv(find_dotenv(usecwd=True))  # API keys for direct model calls (the grader); never overrides the environment
     args = build_parser().parse_args(argv)
     return args.func(args)
 

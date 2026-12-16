@@ -12,6 +12,7 @@ dependencies = [
     "google-genai",
     "pydantic>=2",
     "pyyaml",
+    "python-dotenv",
 ]
 
 [project.scripts]

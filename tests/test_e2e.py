@@ -3,7 +3,7 @@
 import asyncio
 import json
 
-from conftest import copy_fixture
+from conftest import FIX, copy_fixture
 from faithful_eval.blind import BlindAnswer, presence_items
 from faithful_eval.cli import main
 from faithful_eval.grader import grade_answer
@@ -42,3 +42,16 @@ def test_end_to_end(tmp_path, capsys):
     assert "fAIthful: testing whether AI gets high-stakes rules right" in md
     assert "| mockllm/model | closed_book | 0% | 4 |" in md  # 2 questions x 2 epochs, all correct
     assert len((run / "results.jsonl").read_text().splitlines()) == 2 * 2 * 2
+
+
+def test_cli_loads_dotenv_from_cwd(tmp_path, monkeypatch):
+    import os
+
+    from faithful_eval.cli import main
+
+    monkeypatch.delenv("FAITHFUL_TEST_DOTENV", raising=False)
+    (tmp_path / ".env").write_text("FAITHFUL_TEST_DOTENV=loaded\n")
+    monkeypatch.chdir(tmp_path)
+    main(["validate-pack", str(FIX)])
+    assert os.environ.get("FAITHFUL_TEST_DOTENV") == "loaded"
+    monkeypatch.delenv("FAITHFUL_TEST_DOTENV")

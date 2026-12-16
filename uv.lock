@@ -680,6 +680,7 @@ dependencies = [
     { name = "inspect-ai" },
     { name = "openai" },
     { name = "pydantic" },
+    { name = "python-dotenv" },
     { name = "pyyaml" },
 ]
 
@@ -695,6 +696,7 @@ requires-dist = [
     { name = "inspect-ai" },
     { name = "openai" },
     { name = "pydantic", specifier = ">=2" },
+    { name = "python-dotenv" },
     { name = "pyyaml" },
 ]
 
