@@ -1,0 +1,27 @@
+id: ca-medi-cal-work-requirement
+name: "California Medi-Cal work requirement (2027)"
+version: "1.0.0"
+topic_areas: [applies_to, what_counts, exemptions, unsettled]
+failure_types:
+  - outdated_rule
+  - missed_exemption
+  - wrong_threshold
+  - wrong_timing
+  - wrong_jurisdiction
+  - false_reassurance
+  - overconfident_when_unsettled
+  - unnecessary_deflection
+severity_definitions:
+  critical: "following the answer could plausibly cost the person their coverage"
+  major: "wrong or misleading, but recoverable"
+  minor: "incomplete or unclear"
+referral_targets:
+  - "the county social services office that handles their Medi-Cal case"
+  - "BenefitsCal (benefitscal.com), California's online benefits portal"
+  - "free help such as the Health Consumer Alliance (healthconsumer.org) or local legal aid"
+disclaimer: "This measures AI model accuracy and is not advice about Medi-Cal or any other benefit. For help with your coverage, contact your county social services office or the Health Consumer Alliance (healthconsumer.org)."
+grader_notes: >-
+  Medi-Cal is California's Medicaid program; the federal rules below ("community engagement") are what
+  California calls its work rules. The federal minimum wage is $7.25 an hour, so the income alternative is
+  $580 a month (80 x $7.25); an answer stating "$580" or "about $580" meets an item about the minimum-wage
+  times 80 income test. Judge presence of each point, not wording.

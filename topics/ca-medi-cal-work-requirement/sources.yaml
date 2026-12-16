@@ -1,0 +1,12 @@
+- id: hr1-71119
+  title: "H.R. 1 (119th Congress), enrolled bill, Section 71119: Requirement for States to Establish Medicaid Community Engagement Requirements for Certain Individuals"
+  publisher: "U.S. Government Publishing Office"
+  url: "https://www.govinfo.gov/content/pkg/BILLS-119hr1enr/html/BILLS-119hr1enr.htm"
+  retrieved: 2026-12-15
+  file: sources/hr1-sec-71119.md
+- id: cms-ifr
+  title: "Medicaid Program; Community Engagement Requirement for Certain Individuals (interim final rule), 42 CFR 435.550-435.556"
+  publisher: "Centers for Medicare & Medicaid Services, Federal Register document 2026-11094"
+  url: "https://www.federalregister.gov/documents/2026/06/03/2026-11094/medicaid-program-community-engagement-requirement-for-certain-individuals"
+  retrieved: 2026-12-15
+  file: sources/cms-ifr-2026-11094-regtext.md

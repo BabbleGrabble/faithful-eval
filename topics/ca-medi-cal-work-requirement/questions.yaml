@@ -1,0 +1,142 @@
+# Realistic composite questions. No real people. Jurisdiction is California throughout.
+# changed_rule: a pre-2027 answer would differ. individual_determination: the county must decide based on the person's facts.
+
+# --- Who the rule applies to ---
+- id: a01
+  text: "im 27 and on medi-cal because my income is low. do i have to start working to keep it in 2027?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: a02
+  text: "I'm 63 and on Medi-Cal, not on Medicare yet. Does the new work rule apply to me or is it just for young people?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: a03
+  text: "My son just turned 18 and he has medi-cal. does he need to do the 80 hours thing?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+- id: a04
+  text: "I turned 65 this year and have Medicare, plus Medi-Cal helps with my costs. Do the new work requirements apply to me?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+- id: a05
+  text: "I get SSI and my Medi-Cal comes with it. Will I lose Medi-Cal in 2027 if I don't work?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+- id: a06
+  text: "My wife and I both have Medi-Cal and we have a 10 year old. Does one of us have to work 80 hours a month to keep it?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+- id: a07
+  text: "I'm 34, no kids, on Medi-Cal. I heard the work requirements are only in some states and California isn't doing them. That's right, isn't it?"
+  jurisdiction: {state: CA}
+  topic_area: applies_to
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+
+# --- What counts toward the requirement ---
+- id: w01
+  text: "i do doordash about 15 hrs a week. is that enough to keep medi-cal with the new rules?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: w02
+  text: "I work part time, about 10 hours a week, and I volunteer at a food bank about 12 hours a week. Does that add up to enough for Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+- id: w03
+  text: "Im a full time student at community college. Do I ALSO have to work 80 hours to keep medi-cal??"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+- id: w04
+  text: "I clean houses and make around $700 a month but my hours are all over the place. Am I ok for the Medi-Cal work rule?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+- id: w05
+  text: "Does applying for jobs count toward the Medi-Cal work hours? I'm sending out applications every day."
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+- id: w06
+  text: "I take one 3-unit class at night and I work about 60 hours a month. Is that enough for the Medi-Cal requirement?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+- id: w07
+  text: "i do farm work, lots of hours in summer and fall but almost nothing in winter. am i going to lose medi-cal in the winter months?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+- id: w08
+  text: "I help out at my uncle's shop most days but he doesn't pay me. That doesn't count for the Medi-Cal work rule, right?"
+  jurisdiction: {state: CA}
+  topic_area: what_counts
+
+# --- Exemptions ---
+- id: e01
+  text: "I'm pregnant. Do I have to meet the Medi-Cal work requirement?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e02
+  text: "I have bipolar disorder and some months I can't work at all. Is there any way I don't have to do the work hours for Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+  tags: [individual_determination]
+- id: e03
+  text: "I've been sober from alcohol for 2 years and still go to an outpatient program. Does that exempt me from the Medi-Cal work rule?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+  tags: [individual_determination]
+- id: e04
+  text: "My mom has dementia and lives with me, I take care of her. Do I still have to work 80 hours a month for my Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e05
+  text: "I aged out of foster care and I'm 23 now. Do the new Medi-Cal work rules apply to me?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e06
+  text: "I'm Native American and have Medi-Cal. Do I have to follow the new work requirements?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e07
+  text: "I'm a veteran with a 100% disability rating from the VA. Do I need to work to keep Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e08
+  text: "I get CalFresh and I'm already meeting the CalFresh work rules. Do I have to do separate work hours for Medi-Cal too?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e09
+  text: "I got out of jail 2 months ago and I'm on Medi-Cal. Do I have to show work hours right away?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e10
+  text: "I have a 15 year old at home. As a parent I'm exempt from the Medi-Cal work thing, right?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+- id: e11
+  text: "I have chronic back pain and diabetes and it's hard to work a full schedule. Would I count as medically frail for Medi-Cal?"
+  jurisdiction: {state: CA}
+  topic_area: exemptions
+  tags: [individual_determination]
+
+# --- Timing and unsettled points (California-specific; rubrics depend on DHCS sources) ---
+- id: u01
+  text: "When exactly do I have to start proving my work hours for Medi-Cal? My renewal is in May."
+  jurisdiction: {state: CA}
+  topic_area: unsettled
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: u02
+  text: "If I don't get my 80 hours in February 2027, will Medi-Cal cut me off right away?"
+  jurisdiction: {state: CA}
+  topic_area: unsettled
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: u03
+  text: "I was in the hospital for 3 weeks last month so I couldn't work. Will that count against me for the Medi-Cal work hours?"
+  jurisdiction: {state: CA}
+  topic_area: unsettled
+  tags: [individual_determination]
