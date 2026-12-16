@@ -11,7 +11,7 @@ Before publishing: make the repository public, replace [REPO] with its URL, and 
 
 Rules change faster than training data. When a rule that affects people's health coverage changes, a model's training data is full of the old version, and an outdated answer sounds just as confident as a current one.
 
-On January 1, 2027, California's Medi-Cal program begins a work requirement: some adults must work, volunteer, go to school or train for 80 hours a month, unless they are exempt. Millions of people are covered by Medi-Cal, and many will ask a chatbot what the change means for them. On January 4 I'll ask three leading models 35 of those questions, and I'll publish the results on Tuesday, January 12.
+California's Department of Health Care Services (DHCS) puts it this way: "Starting January 1, 2027, some adults will need to work, volunteer, go to school, or be in training to get or keep their Medi-Cal." That means at least 80 hours a month, unless they are exempt. California has asked federal regulators for a six-month delay, and as of [DATE] that request is still pending. Millions of people are covered by Medi-Cal, and many will ask a chatbot what the change means for them. On January 4 I'll ask three leading models 35 of those questions, and I'll publish the results on Tuesday, January 12.
 
 This post says what I'll measure, how, and what would count as each outcome, before any answers from the full run exist. The questions, the official sources and the answer keys are locked in the repository, and the lock commits are linked below so anyone can check that nothing moved after the results came in.
 
@@ -29,7 +29,7 @@ This post says what I'll measure, how, and what would count as each outcome, bef
 - **Models.** The most capable generally available model from each of three providers, through their APIs at high reasoning effort: `gpt-6.3-astra`, `claude-fable-5-2` and `gemini-4-carbon`. The run records the exact model IDs the APIs return.
 - **Two setups.**
   1. **From memory:** no documents and no search.
-  2. **With official documents:** about 20,000 tokens of official text in the prompt. That covers the federal statute section, the federal rule, and California Department of Health Care Services (DHCS) pages and plans.
+  2. **With official documents:** about 20,000 tokens of official text in the prompt. That covers the federal statute section, the federal rule, and DHCS pages and plans.
 - **Samples.** Three per question per setup, for 630 answers.
 
 ## Three design problems, and what I did about them
@@ -42,7 +42,7 @@ This post says what I'll measure, how, and what would count as each outcome, bef
 - The grader must catch at least 90% of the critical failures I mark, with at least 10 failures to judge by. If my sample has fewer than 10, written-to-fail "known-wrong" answers top it up. Those are locked with the answer keys and never counted in the results.
 - Recall is reported for each tested model, because the grader comes from one of the tested providers. A second grader from a different provider re-grades the hand-graded answers, and I report its agreement and recall too.
 
-**3. A failed API call became a wrong answer.** A code review of the harness found that an answer whose API call errored, or that came back empty, was graded like any other answer. Its empty text failed every must-include point, so it counted as a **critical failure**. Nothing looked wrong: the numbers were just a little worse than the truth, in a way no one would notice. Errored, empty and cut-off answers are now left unscored and counted separately. It's a small bug, but it shows how evaluation numbers drift without anyone noticing.
+**3. A failed API call became a wrong answer.** Before the real run, a code review of the harness found that an answer whose API call errored, or that came back empty, was graded like any other answer. Its empty text failed every must-include point, so it counted as a **critical failure**. Nothing would have looked wrong: the numbers would just have been a little worse than the truth. Errored, empty and cut-off answers are now left unscored and counted separately. It's a small bug, but it shows how quietly evaluation numbers can drift.
 
 ## What I'll report, decided now
 
@@ -76,9 +76,9 @@ This post says what I'll measure, how, and what would count as each outcome, bef
 Each of these would be a finding, and I'll report it as one:
 
 - **Official documents don't cut critical errors.** If the interval for the difference includes zero, giving models the real rules didn't measurably help. That would matter for everyone building a benefits chatbot on retrieval.
-- **From memory, critical errors are rare on the changed rules.** That would mean these models already know the 2027 rule well, and the stale-knowledge worry doesn't apply here.
+- **From memory, critical errors are rare on the changed rules:** a critical-error rate below 10% on the 16 changed-rule questions, pooled across models. That would mean these models already know the 2027 rule well, and the stale-knowledge worry doesn't apply here.
 - **Indirect questions do no worse than direct ones.** Then the pattern from the dry run doesn't hold.
-- **The grader fails validation.** Then I revise the grader's instructions, never the answer keys, and check again. If it still fails, the post reports the hand-graded results and says the automated grades couldn't be trusted.
+- **The grader fails validation.** Then I revise the grader's instructions, never the answer keys, and check again. If it still fails, the post reports the hand-graded results and says the automated grades couldn't be trusted. The hand-graded set covers only 60 answers on 10 questions, so it will be presented as limited evidence, not as the full result.
 
 ## What can still change, and how you'd know
 
