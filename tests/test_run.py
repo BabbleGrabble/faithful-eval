@@ -229,3 +229,20 @@ def test_repo_state_reports_commit_and_only_src_or_config_changes(tmp_path):  # 
     (tmp_path / "config" / "f.txt").write_text("2")
     (tmp_path / "src" / "new.py").write_text("x")
     assert repo_state(tmp_path)[1] == ["config/f.txt", "src/new.py"]
+
+
+def test_cli_refuses_a_date_mismatch_before_announcing_the_date(tmp_path, capsys, monkeypatch):
+    from datetime import date
+
+    import faithful_eval.provenance as pv
+    from faithful_eval.cli import main
+
+    monkeypatch.setattr(pv, "repo_state", lambda root=None: ("abc1234", []))
+    pack = copy_fixture(tmp_path)
+    write_lock(pack, "inputs")
+    run_matrix(pack, MOCK, epochs=1, log_dir=tmp_path / "logs", batch=False, today=date(2026, 12, 16))
+    rc = main(["run", str(pack), "--models", _models_file(tmp_path), "--epochs", "1", "--log-dir",
+               str(tmp_path / "logs"), "--no-batch", "--date", "2027-01-04"])
+    out = capsys.readouterr().out
+    assert rc == 1 and "pass --date 2026-12-16" in out
+    assert "pass --date 2027-01-04" not in out

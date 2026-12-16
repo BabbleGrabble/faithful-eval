@@ -110,6 +110,15 @@ def _prompt_dates_in(log_dir: Path) -> set[str]:
     return dates
 
 
+def check_log_dir_date(log_dir: Path, today: date) -> None:
+    """Refuse to mix prompt dates in one log dir: resuming a run must state the date the run started with."""
+    other = _prompt_dates_in(log_dir) - {today.isoformat()}
+    if other:
+        d = sorted(other)[0]
+        raise ValueError(f"{log_dir} already holds a run whose prompts state {d}; to resume it, pass --date {d}, "
+                         "or use a new --log-dir")
+
+
 def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True,
                question_ids: list[str] | None = None, today: date | None = None,
                git_commit: str | None = None) -> list[Path]:
@@ -126,11 +135,7 @@ def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_di
         if unknown:
             raise ValueError("unknown question: " + ", ".join(unknown))
     today = today or date.today()
-    other = _prompt_dates_in(log_dir) - {today.isoformat()}
-    if other:
-        d = sorted(other)[0]
-        raise ValueError(f"{log_dir} already holds a run whose prompts state {d}; to resume it, pass --date {d}, "
-                         "or use a new --log-dir")
+    check_log_dir_date(log_dir, today)
     tasks = [
         build_task(pack_dir, config, generate_config_for(spec, batch), today, model=spec.model, git_commit=git_commit)
         for spec in models.values() for config in CONFIGS

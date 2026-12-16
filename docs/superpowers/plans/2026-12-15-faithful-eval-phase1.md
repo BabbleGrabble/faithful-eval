@@ -778,6 +778,89 @@ Run this only after Task 9's inputs lock **and** Task 10's reviewed rubrics are 
 
 ---
 
+### Runbook: January 3–4, 2027 (full run)
+
+Everything here runs from the repo root on branch `phase1-harness`. Each command prints what to check; stop and ask the maintainer if any check fails.
+
+**Before Jan 3 (maintainer):** top up Google and OpenAI (about $10 each) so each balance covers the run plus grading with room to spare.
+
+**Sunday Jan 3: re-check the sources**
+
+```bash
+git status --short src config topics          # expect nothing: the run refuses uncommitted src/ or config/
+uv run pytest -q                              # expect all tests passing
+uv run faithful-eval verify-lock inputs topics/ca-medi-cal-work-requirement
+uv run faithful-eval verify-lock rubrics topics/ca-medi-cal-work-requirement
+```
+
+Then open each source URL in `sources.yaml` and compare it with its snapshot in `sources/`. Check especially:
+
+- the DHCS federal-impact page's "Page last updated" date, and the status of California's and the multistate good-faith delay requests;
+- the hold-harmless period through June 30, 2027 and whether CMS approved it;
+- whether California still plans the short-term hardship exemption (u03);
+- any change to the medically-frail standard after the Oct 29, 2026 ruling.
+
+If nothing changed, record that in the ledger and stop. If something changed:
+
+```bash
+# 1. update the snapshot text and its `retrieved` date in sources.yaml
+# 2. update every rubric item whose quote or meaning the change affects
+uv run faithful-eval validate-pack topics/ca-medi-cal-work-requirement   # every quote must still be verbatim
+uv run faithful-eval lock inputs topics/ca-medi-cal-work-requirement
+uv run faithful-eval lock rubrics topics/ca-medi-cal-work-requirement
+git add topics && git commit -m "content+lock: source re-check 2027-01-03 — <what changed, which rubrics>"
+```
+
+Add a line to the write-up's limitations saying what changed and which rubrics moved.
+
+**Monday Jan 4: run**
+
+```bash
+caffeinate -i uv run faithful-eval run topics/ca-medi-cal-work-requirement \
+  --models config/models.yaml --epochs 3 --log-dir runs/phase1/logs --date 2027-01-04
+```
+
+- Expected: 35 questions × 3 models × 2 setups × 3 samples = 630 answers in 6 logs, `wrote 6 logs`. Batches can take from minutes to 24 hours. `caffeinate -i` keeps the Mac awake; keep the terminal open.
+- **To resume** after an interruption or a `did not finish` message, run the identical command again, with the same `--log-dir` and `--date 2027-01-04`. Finished work is reused. A batch that was still pending when the process died may be resubmitted and billed again.
+
+```bash
+uv run faithful-eval extract runs/phase1/logs --pricing config/pricing.yaml --out runs/phase1/answers.jsonl
+```
+
+- Expected: `630 answers`, and `unpriced models: none`. Note the empty, cut-off and errored counts: they are left unscored and reported. Report a count above a few to the maintainer before going on.
+
+```bash
+SEED=$(uv run python -c "import secrets; print(secrets.randbelow(10**6))"); echo "seed $SEED"
+uv run faithful-eval blind runs/phase1/answers.jsonl --seed $SEED
+```
+
+- Record the seed in the ledger. Nobody opens `runs/phase1/blind_key.json` or `answers.jsonl` until grader validation passes (Task 12 Step 5).
+
+```bash
+uv run faithful-eval grading-sheet runs/phase1 topics/ca-medi-cal-work-requirement \
+  --questions a07,w01,w04,w08,p3i,e04,e10,e11,u01,u02 --out runs/phase1/human_sheet.csv
+```
+
+- Expected: `wrote grading sheet for 60 answers` (10 questions × 3 models × 2 setups, sample 1).
+- **Why these 10:** they were chosen on Dec 16, before any full-run answer existed. They cover all four topic areas (applies_to a07; what_counts w01, w04, w08, p3i; exemptions e04, e10, e11; unsettled u01, u02). They include changed-rule and individual-determination questions and one indirect pair question. They leave out the three dry-run questions (a01, w06, u03), whose dry-run answers the maintainer has seen unblinded.
+
+```bash
+git add runs/phase1/blind_answers.jsonl runs/phase1/human_sheet.csv
+git commit -m "run: phase 1 full run 2027-01-04, blinded (seed $SEED); blank hand-grading sheet"
+```
+
+**Jan 5–7:** Task 12 from Step 3. The maintainer fills `present` in the sheet. Step 3b commits it before any AI grading. Then grade and validate:
+
+```bash
+uv run faithful-eval grade runs/phase1/blind_answers.jsonl topics/ca-medi-cal-work-requirement \
+  --grader openai/gpt-6.3-astra --grader-effort medium --out runs/phase1/ai_grades.jsonl
+uv run faithful-eval validate-grader runs/phase1 topics/ca-medi-cal-work-requirement \
+  --grader openai/gpt-6.3-astra --grader-effort medium \
+  --second-grader google/gemini-4-carbon --second-grader-effort medium
+```
+
+---
+
 ### Task 12: Blind grading and grader validation
 
 **Files:**

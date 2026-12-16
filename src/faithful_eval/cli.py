@@ -51,6 +51,7 @@ def _run(args: argparse.Namespace) -> int:
     try:
         verify_lock(Path(args.pack_dir), "inputs")
         today = date.fromisoformat(args.date) if args.date else date.today()
+        inspect_task.check_log_dir_date(Path(args.log_dir), today)
     except (LockError, ValueError) as e:
         print(e)
         return 1
