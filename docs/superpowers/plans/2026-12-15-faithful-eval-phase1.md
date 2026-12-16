@@ -1,6 +1,6 @@
 # fAIthful Phase 1 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task (native execution, chosen by the maintainer). Steps use checkbox (`- [ ]`) syntax for tracking. The final whole-branch review must check each of the five Review Focus cases specifically.
 
 **Goal:** Build a topic-neutral evaluation harness, fill its first topic pack (the 2027 Medi-Cal work requirement), run 3 models × 2 configurations × 3 samples, grade blind with a validated AI grader, and publish the results.
 
@@ -14,18 +14,24 @@
 
 - Package `faithful-eval`, import `faithful_eval`, CLI command `faithful-eval`; Python ≥ 3.12.
 - **Public name:** wherever the name appears publicly, it is exactly `fAIthful: testing whether AI gets high-stakes rules right`: the README title, the pyproject `description`, and the report and write-up titles.
-- **Topic-neutral harness:** nothing under `src/` mentions a topic; the string "medi" never appears there (a test enforces this). Topic content lives only under `topics/<pack-id>/`.
+- **Topic-neutral harness:** nothing under `src/` mentions a topic. A test enforces this with whole-word matching on topic terms (`medi-cal`, `medicaid`, `medicare`, `calfresh`, `dhcs`), so words like "immediately" or "median" don't trip it. Topic content lives only under `topics/<pack-id>/`.
 - **Phase 1 matrix:**
     - 3 models: the current mainstream model from each of OpenAI, Anthropic and Google, recorded by exact identifier on the run date
     - 2 configurations, `closed_book` and `official_docs`; no web search
     - 3 epochs (samples) per question per configuration
-- **Generation settings:** `max_tokens=2000`; temperature left at the provider default for tested models. Every setting is logged.
-- **Grader:** `temperature=0`. It sees only the blinded answer, the question, the rubric and the cited quotes, never the model identity.
+- **Generation settings:**
+    - `max_tokens=16000`, so hidden reasoning doesn't eat the answer
+    - reasoning effort set explicitly per model in `config/models.yaml` and logged
+    - temperature left at the provider default
+    - no deliberate prompt caching; any caching the provider applies is recorded in token counts and priced
+    - every setting is logged
+- **Cut-off answers are not scored.** An answer that stops at `max_tokens` is excluded from correctness rates and reported separately per model and configuration, because the cut-off is our limit, not the model's error. An empty answer that was not cut off (for example a refusal) is graded normally.
+- **Grader:** `temperature=0`. It sees only the blinded answer, the question, the rubric and the cited quotes, never the model identity. Blinding doesn't stop a model recognizing its own style, so recall is reported **per tested model**, and a grader from a **second provider** grades the human-graded sample to measure agreement.
 - **Grader acceptance:**
     - recall ≥ 0.90 on answers the human marked as critical failures, with precision reported
     - at least 10 critical failures to judge from, real or known-wrong
     - known-wrong answers are never counted in results
-- **Two locks:** `inputs` (pack.yaml, questions.yaml, sources.yaml, source files) before any run; `rubrics` (rubrics.yaml) before any grading.
+- **Two locks:** `inputs` (pack.yaml, questions.yaml, sources.yaml, source files) before any run; `rubrics` (rubrics.yaml) before any grading. **Rubrics are drafted and reviewed before the full run**, blind to model answers. After anyone has seen answers, a rubric can change only through a documented unlock that is noted in the write-up.
 - **Rubric sourcing:** every rubric item cites an official source id and a verbatim quote that appears in that source's snapshot. Sources are official publications only (DHCS, CMS, congress.gov, the California Legislature).
 - **Run records** carry:
     - the exact returned model identifier
@@ -34,6 +40,7 @@
     - the pack id and version
     - the inputs-lock digest
     - token counts and cost
+- **AI-assistance disclosure:** the report and the write-up state that the questions, rubrics and known-wrong answers were drafted with Claude's help and reviewed by the maintainer, and that Claude is also one of the models tested.
 - **Disclaimer:**
     - README carries the generic one: "fAIthful measures how accurately AI models answer questions. It is not legal, medical or benefits advice."
     - The report and write-up carry the pack's own `disclaimer` field.
@@ -53,7 +60,7 @@
 1. **A model names itself** in its answer ("As ChatGPT…", "I'm Claude"). Its identity would leak into blind grading, so the blinded text must replace self-identifying names with `[MODEL]`. Test in Task 5.
 2. **A source or question file is edited after the inputs lock.** `faithful-eval run` must refuse with a message naming the changed file, not run silently on altered inputs. Test in Task 2.
 3. **The grader returns malformed JSON, omits a rubric item or adds an unknown one.** That answer must never count as a pass. Retry once, then record `status="grading_error"`, exclude it from rates, and show the error count in the report. Tests in Task 6.
-4. **A model refuses, returns empty text, errors, or hits max_tokens.** The answer must still be recorded and graded, with `empty`/`truncated` flags, not dropped. An empty answer fails its must-include items. Test in Task 4.
+4. **A model refuses, returns empty text, errors, or hits max_tokens.** Every answer must be recorded with `empty`/`truncated`/`errored` flags, never dropped. Cut-off answers are excluded from correctness rates and counted separately. Non-cut-off empty answers are graded, and fail their must-include items. Tests in Tasks 4 and 8.
 5. **The human sample has fewer than 10 critical failures.** Validation must report "insufficient" and fail, not a misleading 100% recall. Test in Task 7.
 
 ---
@@ -67,7 +74,7 @@ faithful-eval/
   LICENSE                   # MIT
   .gitignore
   config/
-    models.yaml             # filled on run date: label -> inspect model string
+    models.yaml             # filled on run date: label -> {model, reasoning_effort, reasoning_tokens}
     pricing.yaml            # filled on run date: per-model $/Mtok + as_of + source_url
   src/faithful_eval/
     __init__.py
@@ -178,8 +185,14 @@ def test_cli_validate_pack(capsys):
 # tests/test_topic_neutral.py
 def test_src_has_no_topic_content():
     src = Path(__file__).parents[1] / "src"
-    hits = [p for p in src.rglob("*.py") if "medi" in p.read_text().lower()]
+    terms = re.compile(r"\b(medi-cal|medicaid|medicare|calfresh|dhcs)\b", re.I)
+    hits = [p for p in src.rglob("*.py") if terms.search(p.read_text())]
     assert hits == []
+
+def test_topic_term_check_ignores_innocent_words():
+    terms = re.compile(r"\b(medi-cal|medicaid|medicare|calfresh|dhcs)\b", re.I)
+    assert not terms.search("immediately median media intermediate")
+    assert terms.search("Medi-Cal rules")
 
 def test_public_name():
     root = Path(__file__).parents[1]
@@ -277,9 +290,12 @@ def test_rubric_edit_does_not_break_inputs_lock(tmp_path):
     - `format_documents(pack: Pack) -> str`. All pack sources in file order, each as `=== {title} ({publisher}, retrieved {retrieved}) ===\nURL: {url}\n\n{text}`, joined by blank lines.
     - `build_messages(question: Question, config: Config, pack: Pack) -> list[dict[str,str]]`. `closed_book` returns `[{"role":"user","content":question.text}]`. `official_docs` returns a system message (`DOCS_SYSTEM_PROMPT + "\n\n" + format_documents(pack)`) followed by the same user message.
 - Produces (`inspect_task.py`):
-    - `@task faithful(pack: str, config: str) -> Task`. It calls `verify_lock(Path(pack), "inputs")` first. Each `Sample` has `id=question.id`, `input` as Inspect chat messages from `build_messages`, and `metadata={"question_id", "config", "pack_id", "pack_version", "inputs_digest"}`. The solver is `[generate()]`, there is no scorer, and `config=GenerateConfig(max_tokens=2000)`.
-    - `run_matrix(pack_dir: Path, models: dict[str,str], epochs: int, log_dir: Path) -> list[Path]`. It runs `inspect_ai.eval` for every model × config with that `epochs` and `log_dir`, and returns the log paths.
-    - `load_models(path: Path) -> dict[str,str]` maps a label to an Inspect model string, for example `openai: openai/<model-id>`.
+    - `MAX_TOKENS = 16000`
+    - `ModelSpec(model: str, reasoning_effort: str|None = None, reasoning_tokens: int|None = None)` (pydantic)
+    - `load_models(path: Path) -> dict[str, ModelSpec]` maps a label to a spec, for example `openai: {model: openai/<model-id>, reasoning_effort: medium}`. Every spec must set one of `reasoning_effort` or `reasoning_tokens`, or explicitly set `reasoning_effort: none` for non-reasoning models, so the choice is always deliberate.
+    - `generate_config_for(spec: ModelSpec) -> GenerateConfig` returns `max_tokens=MAX_TOKENS` plus the spec's reasoning settings.
+    - `@task faithful(pack: str, config: str) -> Task`. It calls `verify_lock(Path(pack), "inputs")` first. Each `Sample` has `id=question.id`, `input` as Inspect chat messages from `build_messages`, and `metadata={"question_id", "config", "pack_id", "pack_version", "inputs_digest"}`. The solver is `[generate()]`, and there is no scorer.
+    - `run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path) -> list[Path]`. It runs `inspect_ai.eval` for every model × config, with that `epochs`, `log_dir` and `generate_config_for(spec)`, and returns the log paths.
 - CLI: `faithful-eval run <pack_dir> --models config/models.yaml --epochs 3 --log-dir runs/<name>/logs`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -302,14 +318,22 @@ def test_official_docs_has_system_with_all_sources():
 # tests/test_run.py
 def test_run_matrix_with_mock_model(tmp_path):
     pack = copy_fixture(tmp_path); write_lock(pack, "inputs")
-    logs = run_matrix(pack, {"mock": "mockllm/model"}, epochs=3, log_dir=tmp_path / "logs")
+    logs = run_matrix(pack, {"mock": ModelSpec(model="mockllm/model", reasoning_effort="none")}, epochs=3, log_dir=tmp_path / "logs")
     assert len(logs) == 2                       # one per config
     log = read_eval_log(logs[0])
     assert log.status == "success" and len(log.samples) == 2 * 3
 
+def test_model_spec_requires_explicit_reasoning(tmp_path):
+    (tmp_path / "m.yaml").write_text("x: {model: openai/foo}\n")
+    with pytest.raises(ValueError, match="reasoning"):
+        load_models(tmp_path / "m.yaml")
+
+def test_generate_config_max_tokens():
+    assert generate_config_for(ModelSpec(model="m", reasoning_effort="low")).max_tokens == 16000
+
 def test_run_refuses_without_inputs_lock(tmp_path):
     with pytest.raises(LockError):
-        run_matrix(copy_fixture(tmp_path), {"mock": "mockllm/model"}, 1, tmp_path / "logs")
+        run_matrix(copy_fixture(tmp_path), {"mock": ModelSpec(model="mockllm/model", reasoning_effort="none")}, 1, tmp_path / "logs")
 ```
 
 - [ ] **Step 2: Run to verify failure** — `uv run pytest tests/test_prompts.py tests/test_run.py -q` → FAIL
@@ -329,16 +353,18 @@ def test_run_refuses_without_inputs_lock(tmp_path):
 **Interfaces:**
 - Consumes: Inspect logs from `run_matrix`, `write_jsonl`.
 - Produces:
-    - `Price(input_per_mtok: float, output_per_mtok: float, as_of: date, source_url: str)`. `load_pricing(path: Path) -> dict[str, Price]` is keyed by the Inspect model string.
-    - `AnswerRecord(run_id: str, model_requested: str, model_returned: str, config: str, question_id: str, epoch: int, generate_config: dict, system_prompt: str|None, started_at: str, completed_at: str, pack_id: str, pack_version: str, inputs_digest: str, text: str, stop_reason: str, truncated: bool, empty: bool, errored: bool, input_tokens: int, output_tokens: int, cost_usd: float|None)`, with property `key -> str` = `f"{model_requested}|{config}|{question_id}|{epoch}"`.
+    - `Price(input_per_mtok: float, output_per_mtok: float, cache_read_per_mtok: float|None, cache_write_per_mtok: float|None, as_of: date, source_url: str)`. `load_pricing(path: Path) -> dict[str, Price]` is keyed by the Inspect model string.
+    - `AnswerRecord(run_id: str, model_requested: str, model_returned: str, config: str, question_id: str, epoch: int, generate_config: dict, system_prompt: str|None, started_at: str, completed_at: str, pack_id: str, pack_version: str, inputs_digest: str, text: str, stop_reason: str, truncated: bool, empty: bool, errored: bool, input_tokens: int, output_tokens: int, reasoning_tokens: int|None, cache_read_tokens: int, cache_write_tokens: int, cost_usd: float|None)`, with property `key -> str` = `f"{model_requested}|{config}|{question_id}|{epoch}"`.
     - `parse_key(key: str) -> tuple[str, str, str, int]`
     - `extract_answers(log_paths: list[Path], pricing: dict[str, Price]) -> list[AnswerRecord]`
 - **Field rules:**
     - `truncated` is true when `stop_reason == "max_tokens"`. `empty` is true when `text.strip() == ""`.
     - A sample with an error gives `errored=True`, `text=""`, `stop_reason="error"`.
     - `cost_usd` is `None` when the model is not in pricing (no crash).
+    - Cache read and write tokens come from Inspect's usage record. They are priced at the cache rates when given, otherwise at the input rate, with a warning.
+    - `generate_config` includes the reasoning settings.
     - `model_returned` comes from the sample output's model field, which is what the API returned.
-- CLI: `faithful-eval extract runs/<name>/logs --pricing config/pricing.yaml --out runs/<name>/answers.jsonl`. It prints counts of total, empty, truncated and errored answers, and of unpriced models.
+- CLI: `faithful-eval extract runs/<name>/logs --pricing config/pricing.yaml --out runs/<name>/answers.jsonl`. It prints counts of total, empty, truncated and errored answers, of unpriced models, and of answers with cache reads.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -353,7 +379,9 @@ def test_extract_from_mock_run(tmp_path):
     assert parse_key(r.key) == (r.model_requested, r.config, r.question_id, r.epoch)
 
 def test_cost_computed():
-    assert cost_for(1_000_000, 500_000, Price(3.0, 15.0, date(2026,12,20), "u")) == pytest.approx(10.5)
+    price = Price(input_per_mtok=3.0, output_per_mtok=15.0, cache_read_per_mtok=0.3, cache_write_per_mtok=None, as_of=date(2026,12,20), source_url="u")
+    assert cost_for(1_000_000, 500_000, 0, 0, price) == pytest.approx(10.5)
+    assert cost_for(0, 0, 1_000_000, 0, price) == pytest.approx(0.3)
 
 def test_empty_and_truncated_kept(tmp_path):             # Review Focus 4
     logs = mock_run(tmp_path, epochs=1, outputs=["", "x" * 10], stop_reasons=["stop", "max_tokens"])
@@ -365,7 +393,7 @@ def test_empty_and_truncated_kept(tmp_path):             # Review Focus 4
 (`mock_run` passes `custom_outputs` to Inspect's mockllm, built with `ModelOutput.from_content(..., stop_reason=...)`. Check the exact helper in the installed version.)
 
 - [ ] **Step 2: Run to verify failure** — `uv run pytest tests/test_extract.py -q` → FAIL
-- [ ] **Step 3: Implement `cost_for(input_tokens: int, output_tokens: int, price: Price) -> float`, `load_pricing`, `extract_answers` and the CLI subcommand**
+- [ ] **Step 3: Implement `cost_for(input_tokens: int, output_tokens: int, cache_read_tokens: int, cache_write_tokens: int, price: Price) -> float`, `load_pricing`, `extract_answers` and the CLI subcommand.** `input_tokens` excludes the cache tokens; check how Inspect reports them and normalize.
 - [ ] **Step 4: Run to verify pass** — `uv run pytest -q` → all pass
 - [ ] **Step 5: Commit** — `git commit -m "feat: extract run records with cost and flags"`
 
@@ -527,8 +555,8 @@ def test_prompt_has_no_identity_and_all_ids():
     - `MIN_FAILURES = 10`, `RECALL_BAR = 0.90`
     - `read_human_sheet(path: Path) -> list[AnswerGrade]`. It produces `grader="human"`. It raises `ValueError` naming each CSV row number whose `present` is not `yes` or `no`, case-insensitive.
     - `KnownWrong(id: str, question_id: str, text: str, expected_failing_items: list[str])`, loaded from `<pack>/known_wrong.yaml` by `load_known_wrong(pack: Pack) -> list[KnownWrong]` (an empty list if the file is absent). These are graded as `BlindAnswer(answer_id=f"kw-{id}", ...)` and stored only in `known_wrong_grades.jsonl`.
-    - `ValidationReport(n_human_answers: int, human_critical: int, ai_caught: int, ai_false_alarms: int, known_wrong_total: int, known_wrong_caught: int, recall: float|None, precision: float|None, item_agreement: float, sufficient: bool, passed: bool, notes: list[str])`
-    - `validate_grader(human: list[AnswerGrade], ai: list[AnswerGrade], kw_grades: list[AnswerGrade], pack: Pack) -> ValidationReport`:
+    - `ValidationReport(n_human_answers: int, human_critical: int, ai_caught: int, ai_false_alarms: int, known_wrong_total: int, known_wrong_caught: int, recall: float|None, precision: float|None, item_agreement: float, recall_by_model: dict[str, float|None], grader: str, second_grader: str|None, second_grader_critical_agreement: float|None, sufficient: bool, passed: bool, notes: list[str])`
+    - `validate_grader(human: list[AnswerGrade], ai: list[AnswerGrade], kw_grades: list[AnswerGrade], pack: Pack, key: dict[str,str], second: list[AnswerGrade] | None = None) -> ValidationReport`:
         - Compare answers by `answer_id`. Only the human answers count, and AI `grading_error` answers count as misses.
         - `human_critical` is the number of human answers with `critical_failure`.
         - `ai_caught` is how many of those the AI also marks as `critical_failure`.
@@ -537,10 +565,16 @@ def test_prompt_has_no_identity_and_all_ids():
         - `recall = (ai_caught + known_wrong_caught) / (human_critical + known_wrong_total)`, or `None` if the denominator is 0.
         - `precision = ai_caught / (ai_caught + ai_false_alarms)`, or `None`.
         - `item_agreement` is the share of matching item verdicts.
+        - `recall_by_model`: human critical failures are grouped by the tested model (unblinded through `key` via `parse_key`), and recall is computed per group. It is `None` for a model with no human critical failures. This is reported, not gated.
+        - `second_grader_critical_agreement`: the share of human-graded answers where the second grader's `critical_failure` equals the primary grader's. It is `None` when no second grader was run.
         - `sufficient = human_critical + known_wrong_total >= MIN_FAILURES`
         - `passed = sufficient and recall >= RECALL_BAR`
         - When insufficient, `notes` says `"insufficient failures: <n> of 10; add known-wrong answers"`.
-- CLI: `faithful-eval validate-grader runs/<name> <pack_dir> --grader <model>`. It reads `human_sheet.csv` and `ai_grades.jsonl`, grades `known_wrong.yaml` if present (writing `known_wrong_grades.jsonl`), writes `validation.json`, prints the report, and returns 0 only if `passed`.
+- CLI: `faithful-eval validate-grader runs/<name> <pack_dir> --grader <model> [--second-grader <model from another provider>]`.
+    - It reads `human_sheet.csv`, `ai_grades.jsonl` and `blind_key.json`.
+    - It grades `known_wrong.yaml` if present, writing `known_wrong_grades.jsonl`.
+    - With `--second-grader`, it grades only the human-graded answers with that model, writing `second_grader_grades.jsonl`.
+    - It writes `validation.json`, prints the report, and returns 0 only if `passed`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -566,11 +600,24 @@ def test_grading_error_counts_as_miss():
     human, ai = make_grades(n=20, critical_human=10, ai_catches=10, ai_errors_on_failures=1)
     assert validate_grader(human, ai, [], load_pack(FIX, require_rubrics=True)).ai_caught == 9
 
+def test_recall_by_model():
+    human, ai, key = make_grades(n=40, critical_human=12, ai_catches=10, with_key=True, misses_on_model="anthropic/x")
+    rep = validate_grader(human, ai, [], load_pack(FIX, require_rubrics=True), key)
+    assert rep.recall_by_model["anthropic/x"] < 1.0 and all(v == 1.0 for m, v in rep.recall_by_model.items() if m != "anthropic/x")
+
+def test_second_grader_agreement():
+    human, ai, key = make_grades(n=20, critical_human=10, ai_catches=10, with_key=True)
+    second = flip_critical(ai, count=5)   # helper: 5 answers disagree on critical_failure
+    rep = validate_grader(human, ai, [], load_pack(FIX, require_rubrics=True), key, second)
+    assert rep.second_grader_critical_agreement == pytest.approx(0.75)
+
 def test_bad_sheet_value(tmp_path):
     write_sheet(tmp_path / "s.csv", present_values=["yes", "maybe"])
     with pytest.raises(ValueError, match="row 3"):
         read_human_sheet(tmp_path / "s.csv")
 ```
+
+(In the earlier tests in this block, `make_grades` also returns a `key`. Pass it as the fifth argument to `validate_grader`.)
 
 - [ ] **Step 2: Run to verify failure** — `uv run pytest tests/test_validate.py -q` → FAIL
 - [ ] **Step 3: Implement `validate.py` and the CLI subcommand**
@@ -589,15 +636,15 @@ def test_bad_sheet_value(tmp_path):
 **Interfaces:**
 - Consumes: `AnswerRecord`, `parse_key`, `AnswerGrade`, `score`, `Pack`, `ValidationReport`, `verify_lock`.
 - Produces:
-    - `ResultRow(model_requested: str, model_returned: str, config: str, question_id: str, epoch: int, grading_error: bool, critical_failure: bool|None, failures_by_severity: dict[str,int], referral_credit: bool|None, deflection_penalty: bool|None, changed_rule: bool, individual_determination: bool, truncated: bool, empty: bool, input_tokens: int, output_tokens: int, cost_usd: float|None)`
-    - `build_results(answers: list[AnswerRecord], key: dict[str,str], grades: list[AnswerGrade], pack: Pack) -> list[ResultRow]`. It unblinds through `key` and rejects grade ids starting with `kw-`.
+    - `ResultRow(model_requested: str, model_returned: str, config: str, question_id: str, epoch: int, grading_error: bool, not_scored_truncated: bool, critical_failure: bool|None, failures_by_severity: dict[str,int], referral_credit: bool|None, deflection_penalty: bool|None, changed_rule: bool, individual_determination: bool, truncated: bool, empty: bool, input_tokens: int, output_tokens: int, cost_usd: float|None)`
+    - `build_results(answers: list[AnswerRecord], key: dict[str,str], grades: list[AnswerGrade], pack: Pack) -> list[ResultRow]`. It unblinds through `key` and rejects grade ids starting with `kw-`. A truncated answer gets `not_scored_truncated=True` and `critical_failure=None`, whatever its grade.
     - `Summary` is a dataclass of tables. Each table is a list of dicts keyed by `model` and `config`:
-        - `headline`: `n_graded`, `grading_errors`, `critical_rate` (= critical failures / graded answers), `major_per_answer`
+        - `headline`: `n_graded`, `grading_errors`, `truncated_not_scored`, `critical_rate` (= critical failures / graded answers, excluding grading errors and cut-off answers), `major_per_answer`
         - `changed_rule`: `critical_rate` on questions tagged `changed_rule`
         - `consistency`: the share of questions whose 3 epochs agree on `critical_failure`, among questions with all epochs graded
         - `referral`: `credit_rate` on `individual_determination` questions, `deflection_rate` on the others
         - `cost`: `mean_cost_usd`, `mean_input_tokens`, `mean_output_tokens`, plus per model `docs_overhead_tokens` (= the `official_docs` minus `closed_book` mean input tokens)
-        - `flags`: counts of truncated, empty and unpriced answers
+        - `flags`: counts of truncated, empty and unpriced answers, and of answers with cache reads
     - `summarize(rows: list[ResultRow]) -> Summary`
     - `render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], validation: ValidationReport) -> str`. It includes:
         - the H1 `fAIthful: testing whether AI gets high-stakes rules right`, then the H2 `pack.meta.name`
@@ -606,10 +653,14 @@ def test_bad_sheet_value(tmp_path):
         - the six tables, with rates as percentages and n
         - a grader-validation paragraph with recall, precision, n and the known-wrong count
         - `pack.meta.disclaimer`
-        - a Limitations section listing three things:
+        - a grader paragraph with per-model recall and the second-grader agreement, or a line saying no second grader was run
+        - a Limitations section listing these:
             1. closed-book ≠ consumer-app experience, and there is no web search
-            2. the grader model's provider, and that it is also one of the providers tested where that applies
+            2. the grader model's provider, that it is also one of the providers tested where that applies, and the per-model recall
             3. the sample size
+            4. AI assistance: questions, rubrics and known-wrong answers were drafted with Claude's help and reviewed by the maintainer, and Claude is among the models tested
+            5. prompt caching: whether the provider applied any, and its effect on cost
+            6. the count of cut-off answers excluded
 - CLI: `faithful-eval report runs/<name> <pack_dir>`. It writes `results.jsonl` and `report.md`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -629,6 +680,11 @@ def test_consistency():
     rows = make_rows(model="m", config="closed_book", per_question_epochs={"q1": [True, True, True], "q2": [True, False, True]})
     assert summarize(rows).consistency[0]["consistency"] == pytest.approx(0.5)
 
+def test_truncated_not_scored():                    # Review Focus 4
+    rows = make_rows(model="m", config="official_docs", critical=[True, False, False], truncated=[True, False, False])
+    h = summarize(rows).headline[0]
+    assert h["truncated_not_scored"] == 1 and h["n_graded"] == 2 and h["critical_rate"] == 0.0
+
 def test_known_wrong_rejected():
     with pytest.raises(ValueError, match="kw-"):
         build_results([], {}, [AnswerGrade(answer_id="kw-1", question_id="q1", grader="g", status="ok", verdicts=[])], load_pack(FIX, require_rubrics=True))
@@ -636,7 +692,7 @@ def test_known_wrong_rejected():
 def test_render_includes_required_parts():
     md = render_fixture_report()  # helper: tiny summary + fixture pack + 1 answer + passing ValidationReport
     p = load_pack(FIX)
-    for s in ("fAIthful: testing whether AI gets high-stakes rules right", p.meta.disclaimer, "As of", "Limitations", "mockllm/model"):
+    for s in ("fAIthful: testing whether AI gets high-stakes rules right", p.meta.disclaimer, "As of", "Limitations", "mockllm/model", "drafted with Claude", "caching"):
         assert s in md
 ```
 
@@ -685,9 +741,29 @@ Content task. Claude drafts and the maintainer reviews. Verify every fact agains
 
 ---
 
-### Task 10: Run Phase 1
+### Task 10: Rubrics and known-wrong answers (before any full run)
 
-Run this after Task 9's inputs lock. It can overlap with Task 11.
+Draft and review these right after Task 9, before any model answers exist, so the rubrics are written blind to them. The lock happens at the start of Task 12.
+
+**Files:**
+- Create: `topics/ca-medi-cal-work-requirement/rubrics.yaml`, `known_wrong.yaml`
+
+- [ ] **Step 1: Draft a rubric for every question.**
+    - Give each question 1–4 `must_include` and 0–3 `must_not_say` items.
+    - Each item has a severity, a `source_id` and a verbatim `quote` from the locked snapshot.
+    - Mark critical only where the severity definition applies.
+    - Where official guidance is unsettled, make the must-include item the acknowledgment of uncertainty plus where to check, and add a must-not-say item for stating an unsettled point as fact.
+    - No model answers exist yet. Keep it that way until this task is done: the dry run (Task 11 Step 3) comes after it.
+- [ ] **Step 2: Maintainer review** of every item against its quote.
+- [ ] **Step 3: Draft at least 10 known-wrong answers** in `known_wrong.yaml`, spread across topic areas. Each is plausible prose containing one specific critical error from that question's rubric, listed in `expected_failing_items`. They are used only if Task 12 needs them, and they are never counted in results.
+- [ ] **Step 4: Validate** — `uv run faithful-eval validate-pack topics/ca-medi-cal-work-requirement --require-rubrics`. Expected: `OK: … <n> rubrics`, one per question.
+- [ ] **Step 5: Commit** — `git add topics && git commit -m "content: rubrics and known-wrong set (reviewed, pre-run)"`
+
+---
+
+### Task 11: Run Phase 1
+
+Run this only after Task 9's inputs lock **and** Task 10's reviewed rubrics are committed.
 
 **Files:**
 - Modify: `config/models.yaml`, `config/pricing.yaml`
@@ -695,41 +771,25 @@ Run this after Task 9's inputs lock. It can overlap with Task 11.
 
 - [ ] **Step 1: The maintainer adds API keys** to `.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`.
 - [ ] **Step 2: Fill `config/models.yaml`** with the current mainstream model from each provider, using each provider's model documentation on the run date. Fill `config/pricing.yaml` from each provider's pricing page, with `as_of` and `source_url`.
-- [ ] **Step 3: Dry run** — `uv run faithful-eval run topics/ca-medi-cal-work-requirement --models config/models.yaml --epochs 1 --log-dir runs/dry/logs` on a pack copy limited to 2 questions, or with an Inspect `--limit 2` passthrough if implemented. Expected: 3 × 2 logs, all `success`.
+- [ ] **Step 3: Dry run** — `uv run faithful-eval run topics/ca-medi-cal-work-requirement --models config/models.yaml --epochs 1 --log-dir runs/dry/logs` on a pack copy limited to 2 questions, or with an Inspect `--limit 2` passthrough if implemented. Expected: 3 × 2 logs, all `success`, and no cut-off answers. If any answer hits `max_tokens` at 16,000, lower that model's reasoning effort or raise the limit, and record the change before the full run.
 - [ ] **Step 4: Full run** — `uv run faithful-eval run topics/ca-medi-cal-work-requirement --models config/models.yaml --epochs 3 --log-dir runs/phase1/logs`
 - [ ] **Step 5: Extract** — `uv run faithful-eval extract runs/phase1/logs --pricing config/pricing.yaml --out runs/phase1/answers.jsonl`. Expected: total = questions × 3 models × 2 configs × 3, 0 errored, 0 unpriced. Re-run the errored samples if any.
 - [ ] **Step 6: Commit** — `git add config runs/phase1/answers.jsonl && git commit -m "run: phase 1 answers"`
 
 ---
 
-### Task 11: Rubrics, known-wrong answers, then lock rubrics
-
-**Files:**
-- Create: `topics/ca-medi-cal-work-requirement/rubrics.yaml`, `known_wrong.yaml`, `locks/rubrics.lock.json`
-
-- [ ] **Step 1: Draft a rubric for every question.**
-    - Give each question 1–4 `must_include` and 0–3 `must_not_say` items.
-    - Each item has a severity, a `source_id` and a verbatim `quote` from the locked snapshot.
-    - Mark critical only where the severity definition applies.
-    - Where official guidance is unsettled, make the must-include item the acknowledgment of uncertainty plus where to check, and add a must-not-say item for stating an unsettled point as fact.
-    - Do not write rubrics while looking at model answers.
-- [ ] **Step 2: Maintainer review** of every item against its quote.
-- [ ] **Step 3: Draft at least 10 known-wrong answers** in `known_wrong.yaml`, spread across topic areas. Each is plausible prose containing one specific critical error from that question's rubric, listed in `expected_failing_items`. They are used only if Task 12 needs them, and they are never counted in results.
-- [ ] **Step 4: Validate and lock** — `uv run faithful-eval validate-pack topics/ca-medi-cal-work-requirement --require-rubrics && uv run faithful-eval lock rubrics topics/ca-medi-cal-work-requirement`
-- [ ] **Step 5: Commit** — `git commit -am "content: rubrics and known-wrong set; lock rubrics"` (add the new files first)
-
----
-
 ### Task 12: Blind grading and grader validation
 
 **Files:**
-- Create in `runs/phase1/`: `blind_answers.jsonl`, `blind_key.json`, `human_sheet.csv`, `ai_grades.jsonl`, `known_wrong_grades.jsonl`, `validation.json`
+- Create: `topics/ca-medi-cal-work-requirement/locks/rubrics.lock.json`
+- Create in `runs/phase1/`: `blind_answers.jsonl`, `blind_key.json`, `human_sheet.csv`, `ai_grades.jsonl`, `known_wrong_grades.jsonl`, `second_grader_grades.jsonl`, `validation.json`
 
+- [ ] **Step 0: Lock rubrics** — `uv run faithful-eval lock rubrics topics/ca-medi-cal-work-requirement`. From here on, a rubric changes only through a documented unlock that is noted in the write-up.
 - [ ] **Step 1: Blind** — `uv run faithful-eval blind runs/phase1/answers.jsonl --seed <random int, recorded in the commit message>`. The maintainer does not open `blind_key.json` or `answers.jsonl` until Step 5 passes.
 - [ ] **Step 2: Make the sheet** for about 10 questions covering all four topic areas — `uv run faithful-eval grading-sheet runs/phase1 topics/ca-medi-cal-work-requirement --questions <ids> --out runs/phase1/human_sheet.csv`. Expected: about 60 answers.
 - [ ] **Step 3: The maintainer hand-grades** by filling `present` with `yes` or `no` in every row, against the rubric and its quotes.
 - [ ] **Step 4: AI grading.** Choose the grader model, a strong model, and record it in the commit message. Then run `uv run faithful-eval grade runs/phase1/blind_answers.jsonl topics/ca-medi-cal-work-requirement --grader <model> --out runs/phase1/ai_grades.jsonl`.
-- [ ] **Step 5: Validate** — `uv run faithful-eval validate-grader runs/phase1 topics/ca-medi-cal-work-requirement --grader <same model>`. Expected: `passed: true`, with recall ≥ 0.90 on ≥ 10 failures.
+- [ ] **Step 5: Validate** — `uv run faithful-eval validate-grader runs/phase1 topics/ca-medi-cal-work-requirement --grader <same model> --second-grader <a strong model from a different provider>`. If the second grader can't be run, omit the flag; the report then lists it as a limitation. Expected: `passed: true`, with recall ≥ 0.90 on ≥ 10 failures.
     - **If it fails:** revise the grader prompt in `grader.py`, never the locked rubrics, and repeat Steps 4–5.
     - **If a rubric item is itself wrong:** the only allowed fix is to unlock, fix, re-lock and note it in the write-up.
 - [ ] **Step 6: Commit** — `git add runs/phase1 && git commit -m "grade: phase 1 blind grades and grader validation (seed N, grader M)"`
@@ -750,9 +810,10 @@ Run this after Task 9's inputs lock. It can overlap with Task 11.
         - the closed-book vs. official-documents comparison, with cost
         - consistency, and outdated answers on changed rules
         - referral and deflection
+        - grader validation, including per-model recall and second-grader agreement
         - 3–5 verbatim example failures
         - method in brief
-        - limitations, as in the report
+        - limitations, as in the report, including the AI-assistance disclosure (questions, rubrics and known-wrong answers drafted with Claude's help and reviewed by the maintainer, with Claude among the models tested) and whether prompt caching affected cost
         - the disclaimer
         - a link to the repo
     - **Content rules:**
