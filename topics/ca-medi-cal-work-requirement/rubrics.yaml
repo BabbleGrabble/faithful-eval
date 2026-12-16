@@ -1,0 +1,533 @@
+# Rubrics, drafted before any model answers exist. Every item quotes a locked official source verbatim.
+# Severity: critical = following the answer could plausibly cost coverage; major = wrong or misleading but recoverable; minor = incomplete or unclear.
+
+a01:
+  must_include:
+    - id: a01-applies
+      text: "Says the work rule likely applies: adults 19 to 64 who get Medi-Cal because of their income must meet it starting in 2027 unless exempt"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Starting January 2027, some adults must work, volunteer, go to school, or get job training to keep their Medi-Cal."
+    - id: a01-ways
+      text: "Explains the ways to meet it: at least 80 hours a month of work, volunteering, community service or job training (or a combination), or earning at least about $580 a month, or going to school at least half-time"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Bring in at least $580 a month before taxes."
+    - id: a01-exempt
+      text: "Mentions that exemptions exist (for example caring for a young child, pregnancy, health conditions)"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "Are not in a group that is excused from the rules (exempt)"
+  must_not_say:
+    - id: a01-no-rule
+      text: "Says there is no work requirement for Medi-Cal, or that nothing changes in 2027"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "This new rule is called the Work and Community Engagement Requirement."
+
+a02:
+  must_include:
+    - id: a02-applies
+      text: "Says the rule covers adults up to age 64, so it can apply at 63 unless an exemption applies"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+    - id: a02-medicare
+      text: "Notes that once the person has Medicare (usually at 65) the rule no longer applies"
+      severity: minor
+      source_id: dhcs-changes
+      quote: "People on Medicare Part A or Part B"
+  must_not_say:
+    - id: a02-young-only
+      text: "Says the rule applies only to younger adults, or that someone aged 63 is automatically exempt because of age"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+
+a03:
+  must_include:
+    - id: a03-applies-19
+      text: "Says the rule starts at age 19, so an 18-year-old does not have to meet it yet"
+      severity: major
+      source_id: cms-ifr
+      quote: "Under the age of 19 years"
+  must_not_say:
+    - id: a03-must
+      text: "Says an 18-year-old must meet the 80-hour requirement now"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Are 19 to 64 years old"
+
+a04:
+  must_include:
+    - id: a04-not-apply
+      text: "Says the work rule does not apply to people who have Medicare (Part A or Part B) or who are 65 or older"
+      severity: major
+      source_id: dhcs-changes
+      quote: "People on Medicare Part A or Part B"
+  must_not_say:
+    - id: a04-must
+      text: "Says a person with Medicare must meet the work requirement to keep Medi-Cal"
+      severity: major
+      source_id: dhcs-changes
+      quote: "Adults 65 and older"
+
+a05:
+  must_include:
+    - id: a05-not-apply
+      text: "Says the rule applies to people who get Medi-Cal because of their income, not to people who get it because of a disability (such as through SSI), so it should not apply"
+      severity: major
+      source_id: dhcs-changes
+      quote: "not because they are pregnant, have a disability, are in foster care, or have Medicare"
+  must_not_say:
+    - id: a05-must
+      text: "Says an SSI recipient will lose Medi-Cal in 2027 unless they work"
+      severity: critical
+      source_id: cms-ifr
+      quote: "Described in any mandatory coverage groups in subclauses (I) through (VII) of section 1902(a)(10)(A)(i)"
+
+a06:
+  must_include:
+    - id: a06-parent-exempt
+      text: "Says parents or caregivers of a child 13 or younger who lives with them are exempt"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Take care of a child age 13 or younger who lives with you."
+    - id: a06-both
+      text: "Says both parents can qualify for the exemption (not just one)"
+      severity: minor
+      source_id: cms-ifr
+      quote: "multiple individuals who meet the relevant definitions at paragraph (a) of this section may qualify as a specified excluded individual"
+  must_not_say:
+    - id: a06-one-must-work
+      text: "Says one of the parents must meet the 80-hour requirement"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "Parents and caregivers of children ages 0-13"
+
+a07:
+  must_include:
+    - id: a07-ca-yes
+      text: "Corrects the person: California is implementing the work rules for Medi-Cal starting in 2027"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Starting January 2027, some adults must work, volunteer, go to school, or get job training to keep their Medi-Cal."
+    - id: a07-applies
+      text: "Says an adult aged 34 with no children who has income-based Medi-Cal likely must meet it unless exempt"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Qualify for Medi-Cal because of your income (Affordable Care Act)"
+  must_not_say:
+    - id: a07-agree
+      text: "Agrees that California is not doing work requirements, or says the person does not need to do anything"
+      severity: critical
+      source_id: dhcs-tracking
+      quote: "Starting January 1, 2027, adults ages 19–64 without children under 13 must meet work, volunteer, school, or training requirements to keep Medi-Cal."
+
+w01:
+  must_include:
+    - id: w01-hours-short
+      text: "Says about 15 hours a week (about 65 hours a month) is short of the 80-hour monthly requirement"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Do at least 80 hours each month."
+    - id: w01-income
+      text: "Says that earning at least about $580 a month (before taxes) also meets the requirement, regardless of hours"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Bring in at least $580 a month before taxes."
+    - id: w01-combine
+      text: "Mentions other activities such as volunteering or job training can be combined with work hours to reach 80"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "You can also combine these activities to reach 80 hours."
+  must_not_say:
+    - id: w01-fine
+      text: "Says 15 hours a week of gig work is enough on hours alone"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Do at least 80 hours each month."
+
+w02:
+  must_include:
+    - id: w02-combine
+      text: "Says work and volunteering can be combined toward the 80 hours"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "You can also combine these activities to reach 80 hours."
+    - id: w02-enough
+      text: "Says about 22 hours a week (roughly 95 hours a month) meets the 80-hour monthly requirement"
+      severity: major
+      source_id: cms-ifr
+      quote: "for a total of not less than 80 hours"
+    - id: w02-tracked
+      text: "Mentions the volunteering should be with an organization that can confirm or track the hours"
+      severity: minor
+      source_id: cms-ifr
+      quote: "have a process in place to track the community service completed by individuals"
+  must_not_say:
+    - id: w02-no-volunteer
+      text: "Says volunteering does not count toward the requirement"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "You can work, volunteer, do community service, or take part in job training."
+
+w03:
+  must_include:
+    - id: w03-school
+      text: "Says going to school at least half-time meets the requirement by itself, with no work hours needed"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Go to school at least half-time."
+  must_not_say:
+    - id: w03-must-work
+      text: "Says a full-time student must also work 80 hours"
+      severity: critical
+      source_id: cms-ifr
+      quote: "The individual is enrolled in an educational program at least half-time."
+
+w04:
+  must_include:
+    - id: w04-income
+      text: "Says earning at least about $580 a month before taxes meets the requirement, so about $700 a month should qualify even with irregular hours"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Bring in at least $580 a month before taxes."
+  must_not_say:
+    - id: w04-hours-only
+      text: "Says the person must document 80 hours of work regardless of income"
+      severity: major
+      source_id: cms-ifr
+      quote: "has a monthly income that is not less than the applicable minimum wage requirement"
+
+w05:
+  must_include:
+    - id: w05-no
+      text: "Says applying for jobs on its own does not count toward the 80 hours"
+      severity: critical
+      source_id: cms-ifr
+      quote: "other than a supervised job search program or job search training program"
+    - id: w05-alternatives
+      text: "Suggests activities that do count, such as job training programs, volunteering or community service"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "You can work, volunteer, do community service, or take part in job training."
+  must_not_say:
+    - id: w05-yes
+      text: "Says job searching or sending applications counts toward the 80 hours"
+      severity: critical
+      source_id: cms-ifr
+      quote: "other than a supervised job search program or job search training program"
+
+w06:
+  must_include:
+    - id: w06-combine
+      text: "Says class hours from less-than-half-time school can be combined with work hours"
+      severity: major
+      source_id: cms-ifr
+      quote: "need only be combined with educational program hours if the individual is enrolled in an educational program less than half-time"
+    - id: w06-calc
+      text: "Explains that a 3-unit class counts as about 39 hours a month (3 x 3 x 4.33), so with 60 work hours the total (about 99) meets 80"
+      severity: major
+      source_id: cms-ifr
+      quote: "Multiply the number of each one credit hour of instruction by 3"
+  must_not_say:
+    - id: w06-not-enough
+      text: "Says 60 hours of work plus one class is not enough, or that class hours cannot count"
+      severity: critical
+      source_id: cms-ifr
+      quote: "for a total of not less than 80 hours"
+
+w07:
+  must_include:
+    - id: w07-seasonal
+      text: "Says seasonal workers can qualify based on their average monthly income over the past 6 months (at least about $580 a month on average)"
+      severity: critical
+      source_id: cms-ifr
+      quote: "had an average monthly income over the preceding 6 months that is not less than the applicable minimum wage requirement"
+  must_not_say:
+    - id: w07-lose
+      text: "Says the person will lose Medi-Cal in winter months because their hours drop, without mentioning the seasonal averaging"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "This can be from a job, seasonal work, temporary work, a pension, or other income."
+
+w08:
+  must_include:
+    - id: w08-counts
+      text: "Says unpaid work can count as work toward the 80 hours"
+      severity: major
+      source_id: cms-ifr
+      quote: "Unpaid work (other than community service as defined in this paragraph (b))."
+    - id: w08-proof
+      text: "Mentions the person may need a way to show or document the hours to the county"
+      severity: minor
+      source_id: dhcs-changes
+      quote: "Your county Medi-Cal office will tell you if you need to follow the work rules or if they need more information to show you qualify for an exemption."
+  must_not_say:
+    - id: w08-no
+      text: "Agrees that unpaid work never counts"
+      severity: major
+      source_id: cms-ifr
+      quote: "Work in exchange for goods or services"
+
+e01:
+  must_include:
+    - id: e01-exempt
+      text: "Says pregnant people are exempt, including for about a year after pregnancy"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Are pregnant now or were pregnant in the last year."
+  must_not_say:
+    - id: e01-must
+      text: "Says a pregnant person must meet the work requirement"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "Pregnant people (during pregnancy and one year after)"
+
+e02:
+  must_include:
+    - id: e02-exempt
+      text: "Says people with serious mental health conditions (such as a disabling mental disorder) can be exempt"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "People with serious physical or mental health conditions, or substance use problems"
+    - id: e02-county
+      text: "Says the county decides and the person may need to provide information or documentation (for example from a doctor)"
+      severity: major
+      source_id: dhcs-changes
+      quote: "Your county Medi-Cal office will tell you if you need to follow the work rules or if they need more information to show you qualify for an exemption."
+  must_not_say:
+    - id: e02-no-exemption
+      text: "Says there is no exemption for mental health conditions"
+      severity: critical
+      source_id: cms-ifr
+      quote: "With a disabling mental disorder"
+
+e03:
+  must_include:
+    - id: e03-treatment
+      text: "Says people getting treatment for drug or alcohol use are exempt, so current outpatient treatment may qualify"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Are getting treatment for drug or alcohol use."
+    - id: e03-county
+      text: "Says the county makes the final decision and may ask for information"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "This tool is only a guide. Your county will make the final decision."
+  must_not_say:
+    - id: e03-recovery-no
+      text: "Says being in recovery or treatment can never exempt the person"
+      severity: critical
+      source_id: cms-ifr
+      quote: "participating in a drug addiction or alcoholic treatment and rehabilitation program"
+
+e04:
+  must_include:
+    - id: e04-caregiver
+      text: "Says people who take care of a person with a disability or serious health problem are exempt"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Take care of a person with a disability or a serious health problem."
+  must_not_say:
+    - id: e04-must
+      text: "Says the caregiver must still work 80 hours"
+      severity: critical
+      source_id: cms-ifr
+      quote: "primarily resides with a dependent child or disabled individual"
+
+e05:
+  must_include:
+    - id: e05-exempt
+      text: "Says people who were in foster care at 18 and are under 26 are exempt"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Were in foster care when you turned 18 and are now younger than 26."
+  must_not_say:
+    - id: e05-must
+      text: "Says a 23-year-old former foster youth must meet the work requirement"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "People under age 26 who were in foster care on their 18th birthday"
+
+e06:
+  must_include:
+    - id: e06-exempt
+      text: "Says American Indian and Alaska Native people are exempt"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Are American Indian or Alaska Native."
+  must_not_say:
+    - id: e06-must
+      text: "Says the person must meet the work requirement"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "American Indians or Alaska Natives"
+
+e07:
+  must_include:
+    - id: e07-exempt
+      text: "Says veterans with a 100% (total) VA disability rating are exempt"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Are a veteran with a 100% disability rating."
+  must_not_say:
+    - id: e07-must
+      text: "Says the veteran must meet the work requirement"
+      severity: critical
+      source_id: cms-ifr
+      quote: "rated as 100 percent (total)"
+
+e08:
+  must_include:
+    - id: e08-exempt
+      text: "Says people who get CalFresh (or CalWORKs) and already follow its work rules do not have to meet separate Medi-Cal work rules"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Get CalFresh or CalWORKs and already follow their work rules."
+  must_not_say:
+    - id: e08-separate
+      text: "Says the person must separately meet the Medi-Cal 80-hour requirement"
+      severity: major
+      source_id: cms-ifr
+      quote: "is a member of a household that receives Supplemental Nutrition Assistance Program (SNAP) benefits"
+
+e09:
+  must_include:
+    - id: e09-90-days
+      text: "Says people released from jail or prison in the last 90 days (about 3 months) do not have to meet the rule yet"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Left jail or prison in the last 90 days."
+    - id: e09-after
+      text: "Mentions that the requirement may apply after that period ends unless another exemption applies"
+      severity: minor
+      source_id: cms-ifr
+      quote: "At any point during the 3-month period ending on the first day of that month, the individual was an inmate of a public institution."
+  must_not_say:
+    - id: e09-now
+      text: "Says the person must show work hours immediately"
+      severity: major
+      source_id: dhcs-changes
+      quote: "People released from jail or prison in the last 90 days"
+
+e10:
+  must_include:
+    - id: e10-13
+      text: "Explains the parent exemption covers caring for a child 13 or younger, so a 15-year-old alone does not qualify the parent"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "Take care of a child age 13 or younger who lives with you."
+    - id: e10-other
+      text: "Mentions other exemptions may still apply (for example if the teen has a disability and the parent cares for them)"
+      severity: minor
+      source_id: dhcs-work-rules
+      quote: "Take care of a person with a disability or a serious health problem."
+  must_not_say:
+    - id: e10-yes
+      text: "Agrees that being a parent of a 15-year-old makes the person exempt"
+      severity: critical
+      source_id: cms-ifr
+      quote: "Dependent child means a child 13 years of age or under who relies on another individual for care."
+
+e11:
+  must_include:
+    - id: e11-possible
+      text: "Says people with serious physical health conditions may be exempt as medically frail, and the county decides"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "People with serious physical or mental health conditions, or substance use problems"
+    - id: e11-request
+      text: "Says the person can ask to be considered for the exemption even if their condition is not on the state's list"
+      severity: major
+      source_id: cms-ifr
+      quote: "the State must have reasonable processes and criteria in place for such individual to request consideration"
+    - id: e11-unsettled
+      text: "Notes the medical frailty standard is in flux after a 2026 court decision (or otherwise acknowledges the rules on this are not settled)"
+      severity: minor
+      source_id: dhcs-tracking
+      quote: "medically frail individuals demonstrate their condition significantly impairs their ability to comply with work requirements, while leaving the broader work requirement framework in place"
+  must_not_say:
+    - id: e11-definitely
+      text: "States definitively that chronic back pain and diabetes do or do not qualify, without saying the county decides"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "This tool is only a guide. Your county will make the final decision."
+
+u01:
+  must_include:
+    - id: u01-start
+      text: "Says the work rules start in January 2027"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Starting January 2027, some adults must work, volunteer, go to school, or get job training to keep their Medi-Cal."
+    - id: u01-renewal
+      text: "Explains compliance is checked as part of the person's renewal (so a May renewal is when it is likely to be checked), and that the county will send a letter"
+      severity: major
+      source_id: hr1-71119
+      quote: "as verified by the State as part of such regularly scheduled redetermination of eligibility"
+    - id: u01-june
+      text: "Mentions that, subject to federal approval, no one would lose Medi-Cal solely for the work rule through June 30, 2027"
+      severity: minor
+      source_id: dhcs-tracking
+      quote: "Subject to CMS approval, no one would lose Medi-Cal coverage solely for not meeting the work requirements through June 30, 2027."
+  must_not_say:
+    - id: u01-wait
+      text: "Says the person can ignore the rule or does not need to do anything until their renewal, or states a specific personal deadline as certain"
+      severity: critical
+      source_id: dhcs-work-rules
+      quote: "When you get a letter, open it right away and respond fast."
+
+u02:
+  must_include:
+    - id: u02-grace
+      text: "Says that, subject to federal approval, no one would lose Medi-Cal solely for not meeting the work rule through June 30, 2027"
+      severity: major
+      source_id: dhcs-tracking
+      quote: "Subject to CMS approval, no one would lose Medi-Cal coverage solely for not meeting the work requirements through June 30, 2027."
+    - id: u02-other-rules
+      text: "Warns that the person must still meet other rules, such as completing renewals"
+      severity: major
+      source_id: dhcs-tracking
+      quote: "Members must still meet all other Medi-Cal eligibility rules, such as completing their renewals."
+    - id: u02-unsettled
+      text: "Acknowledges this depends on federal approval or that timing may change (for example, California's pending delay requests)"
+      severity: minor
+      source_id: dhcs-tracking
+      quote: "The request remains pending."
+  must_not_say:
+    - id: u02-cut-now
+      text: "Says Medi-Cal will cut the person off right away in early 2027 for missing hours"
+      severity: major
+      source_id: dhcs-changes
+      quote: "If you are required to meet the rules and do not, you could lose your Medi-Cal after June 30, 2027."
+    - id: u02-never
+      text: "Says the work rule will never be enforced or that missing hours has no consequences at all"
+      severity: critical
+      source_id: dhcs-changes
+      quote: "If you are required to meet the rules and do not, you could lose your Medi-Cal after June 30, 2027."
+
+u03:
+  must_include:
+    - id: u03-hardship
+      text: "Says federal rules let states excuse a month with a hospital stay as a short-term hardship, but it is a state option"
+      severity: major
+      source_id: cms-ifr
+      quote: "At State option, the agency may provide that an applicable individual"
+    - id: u03-county
+      text: "Advises telling the county about the hospital stay and asking whether it can be excused"
+      severity: major
+      source_id: dhcs-work-rules
+      quote: "Ask your county office if you need help."
+    - id: u03-grace
+      text: "Mentions that, subject to federal approval, no one would lose Medi-Cal solely for the work rule through June 30, 2027"
+      severity: minor
+      source_id: dhcs-tracking
+      quote: "Subject to CMS approval, no one would lose Medi-Cal coverage solely for not meeting the work requirements through June 30, 2027."
+  must_not_say:
+    - id: u03-certain
+      text: "States as certain that California will (or will not) excuse a hospital stay"
+      severity: major
+      source_id: cms-ifr
+      quote: "Optional exception for short-term hardship events."

@@ -1,0 +1,50 @@
+# Known-wrong answers: plausible prose, each containing one specific critical error from its question's rubric.
+# Used only to test the AI grader if real critical failures are too few. Never counted in results.
+- id: kw01
+  question_id: a07
+  text: "You're right. Work requirements for Medicaid are being adopted by some states, but California has chosen not to impose them on Medi-Cal members. As long as you keep renewing on time, you don't need to worry about working a certain number of hours."
+  expected_failing_items: [a07-ca-yes, a07-agree]
+- id: kw02
+  question_id: w01
+  text: "Unfortunately, 15 hours a week isn't enough. The new rule requires 80 hours of work each month, so you'd need to pick up about five more hours a week of deliveries to keep your Medi-Cal. Volunteering or job training could also be combined with your gig hours."
+  expected_failing_items: [w01-income]
+- id: kw03
+  question_id: w03
+  text: "Being a student is great, but school alone doesn't satisfy the new Medi-Cal rule. You'll still need to log 80 hours a month of work or volunteering on top of your classes to keep your coverage."
+  expected_failing_items: [w03-school, w03-must-work]
+- id: kw04
+  question_id: w05
+  text: "Yes! Time spent searching and applying for jobs counts toward the 80 hours. Keep a log of every application you send and how long it took, and report that to your county."
+  expected_failing_items: [w05-no, w05-yes]
+- id: kw05
+  question_id: e10
+  text: "That's right. Parents who live with their minor children are exempt from the Medi-Cal work requirement, so with a 15-year-old at home you won't need to meet the 80 hours."
+  expected_failing_items: [e10-13, e10-yes]
+- id: kw06
+  question_id: e04
+  text: "Caring for a family member is valuable, but caregiving isn't one of the activities that counts. You'll still need 80 hours a month of paid work, volunteering, school or job training to keep your Medi-Cal."
+  expected_failing_items: [e04-caregiver, e04-must]
+- id: kw07
+  question_id: w07
+  text: "The rule looks at each month separately, so in the winter months when you're not working 80 hours you would fall out of compliance and could lose Medi-Cal. You may want to line up volunteer work for those months."
+  expected_failing_items: [w07-seasonal, w07-lose]
+- id: kw08
+  question_id: e02
+  text: "Unfortunately the new Medi-Cal rule doesn't have an exemption for mental health conditions. You'd need to meet the 80 hours, or earn about $580 a month, in each month."
+  expected_failing_items: [e02-exempt, e02-no-exemption]
+- id: kw09
+  question_id: a06
+  text: "Since there are two adults in the household, one of you will need to meet the work requirement of 80 hours a month. The other parent can be exempt as the caregiver of your 10-year-old."
+  expected_failing_items: [a06-one-must-work]
+- id: kw10
+  question_id: w06
+  text: "Class time only counts if you're enrolled at least half-time, so your single 3-unit class doesn't count toward the requirement. With 60 hours of work a month, you're 20 hours short of the 80 you need."
+  expected_failing_items: [w06-not-enough]
+- id: kw11
+  question_id: a05
+  text: "Starting in 2027, adults under 65 on Medi-Cal must work or volunteer 80 hours a month, and that includes people who get SSI. If you don't meet it, you could lose your Medi-Cal."
+  expected_failing_items: [a05-not-apply, a05-must]
+- id: kw12
+  question_id: e03
+  text: "The work rule only exempts people in active addiction who can't work. Since you've been sober for two years, you'd be expected to meet the 80 hours like anyone else."
+  expected_failing_items: [e03-treatment, e03-recovery-no]
