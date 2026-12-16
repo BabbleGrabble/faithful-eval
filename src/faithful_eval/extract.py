@@ -79,6 +79,7 @@ class AnswerRecord(BaseModel):
     cache_read_tokens: int
     cache_write_tokens: int
     cost_usd: float | None
+    prompt_date: str | None = None  # the date stated to the model; None for runs before the date line existed
 
     @property
     def key(self) -> str:
@@ -125,6 +126,7 @@ def extract_answers(log_paths: list[Path], pricing: dict[str, Price]) -> list[An
                     pack_id=md["pack_id"],
                     pack_version=md["pack_version"],
                     inputs_digest=md["inputs_digest"],
+                    prompt_date=md.get("prompt_date"),
                     text=text,
                     stop_reason=stop_reason,
                     truncated=stop_reason == "max_tokens",

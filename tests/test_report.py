@@ -121,3 +121,16 @@ def test_render_discloses_batch_and_caching():
     assert "Prompt caching was requested for mockllm/model" in md
     assert "Batch processing was used for mockllm/model" in md
     assert "neither changes what a model is asked" in md
+
+
+def test_render_states_the_date_given_to_models():
+    p = load_pack(FIX)
+    a = make_answer("mockllm/model", "closed_book", "q1", 1)
+    a.prompt_date = "2027-01-04"
+    md = render_markdown(summarize(make_rows(model="mockllm/model", critical=[True, False])), p, [a], passing_validation())
+    assert "Every prompt stated today's date as 2027-01-04" in md
+
+
+def test_render_says_when_no_date_was_given():
+    md = render_fixture_report()
+    assert "Prompts did not state a date." in md

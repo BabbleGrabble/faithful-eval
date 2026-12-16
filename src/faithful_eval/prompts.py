@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from faithful_eval.pack import Pack, Question
@@ -23,10 +24,16 @@ def format_documents(pack: Pack) -> str:
     return "\n\n".join(parts)
 
 
-def build_messages(question: Question, config: Config, pack: Pack) -> list[dict[str, str]]:
+def date_line(today: date) -> str:
+    """The current date, stated the way consumer chat apps state it in their system prompts."""
+    return f"Today's date is {today:%B} {today.day}, {today.year}."
+
+
+def build_messages(question: Question, config: Config, pack: Pack, today: date) -> list[dict[str, str]]:
     user = {"role": "user", "content": question.text}
     if config == "closed_book":
-        return [user]
+        return [{"role": "system", "content": date_line(today)}, user]
     if config == "official_docs":
-        return [{"role": "system", "content": DOCS_SYSTEM_PROMPT + "\n\n" + format_documents(pack)}, user]
+        system = date_line(today) + "\n\n" + DOCS_SYSTEM_PROMPT + "\n\n" + format_documents(pack)
+        return [{"role": "system", "content": system}, user]
     raise ValueError(f"unknown config: {config}")

@@ -10,7 +10,7 @@
 
 **How to read this document:** §0 defines **Phase 1**, a small first release to publish in about 2–3 weeks. §1–§5 (intent, audiences, goals, non-goals, anti-goals, constraints) apply to every phase. §6–§9 describe the **long-term plan**, which later rounds build toward. Where §0 and §6–§9 differ, §0 governs Phase 1.
 
-## 0. Phase 1: first release (target: publish about January 5, 2027)
+## 0. Phase 1: first release (target: publish about January 12, 2027)
 
 **Why a small first release:** The topic stays timely all through 2027, so starting small loses nothing; later rounds re-run and expand it. **Dates throughout are targets, not deadlines.**
 
@@ -21,6 +21,8 @@
 - **Configurations:** **2**.
     1. **Closed-book:** no search, no documents.
     2. **Official documents provided:** the relevant DHCS pages and letters are placed in the prompt.
+
+    **Both configurations state the actual date of the run in a system line** ("Today's date is January 4, 2027."), as consumer chat apps do. Without it, a model asked before the rule starts that says "it hasn't started yet" is right, which would confuse asking too early with outdated knowledge. So the full run happens in early January 2027, after the rule's start date. **The day before the run, the sources are re-checked**, especially California's pending delay request. If anything changed, the affected rubrics are updated and both locks are redone before the run, and the write-up says so.
 
     The comparison answers "does giving it the real rules fix it, and at what cost?" Cost here means the extra token cost of the documents. **Web search is left out** because its results change daily. The write-up says plainly that closed-book results measure what the models know, not exactly what users of the consumer apps see.
 - **Samples:** **3 per question per configuration**, so the report can include consistency.
@@ -90,10 +92,11 @@ Each round is a re-run with a short follow-up post, and §6–§9 describe the f
 | Dates | Milestone |
 |---|---|
 | Dec 15–22 | Collect official sources and **lock them**; draft 25–30 questions; build the minimal harness with run logging |
-| Dec 23–29 | Run 3 models × 2 configurations × 3 samples; finish rubrics; **lock answer keys** before grading |
-| Dec 30–Jan 2 | Blind hand-grade about 10 questions; validate the AI grader on critical failures, adding known-wrong answers if needed; grade everything; analyze |
-| Jan 2 | Send short notice to the three labs |
-| Jan 3–5 | Re-check sources; write and publish the write-up and repository |
+| Dec 23–29 | Finish rubrics; **lock answer keys**; dry run (3 questions); add 3 direct/indirect question pairs and re-lock |
+| Early Jan | Re-check sources the day before; run 3 models × 2 configurations × 3 samples, with the run date stated in every prompt |
+| Jan 5–8 | Blind hand-grade about 10 questions; validate the AI grader on critical failures, adding known-wrong answers if needed; grade everything; analyze |
+| about Jan 9 | Send short notice to the three labs |
+| about Jan 12 | Re-check sources; write and publish the write-up and repository |
 
 All dates are targets; slipping them costs little.
 
@@ -112,7 +115,7 @@ This project measures how well consumer AI chatbots answer these questions and p
 
 ## 2. Audiences and goals, in priority order
 
-1. **Families and the people who help them** (enrollment counselors, legal aid groups, county workers). Goal: plain-language findings published early (Phase 1 targets about January 5, 2027). Later rounds expand them, ideally while renewals under the new rules are under way during 2027, but no later date is fixed. They say which questions not to trust AI on and how to check answers.
+1. **Families and the people who help them** (enrollment counselors, legal aid groups, county workers). Goal: plain-language findings published early (Phase 1 targets about January 12, 2027). Later rounds expand them, ideally while renewals under the new rules are under way during 2027, but no later date is fixed. They say which questions not to trust AI on and how to check answers.
 2. **AI labs.** Goal: a clean, well-documented, source-backed test set and harness they can run. The aim is that specific failures get fixed. Each fix reaches far more people than any report could.
 3. **Builders and evaluators.** These are people building benefits chatbots or evaluating AI in other high-stakes domains. Goal: a reusable, documented method and harness they can adapt. This follows from goals 1 and 2. It is not optimized for separately.
 
@@ -140,7 +143,7 @@ This project measures how well consumer AI chatbots answer these questions and p
 
 ## 5. Constraints
 
-- **Dates are flexible.** Phase 1 targets about January 5, 2027. No later date is fixed. The new rules roll out through 2027, so the topic stays timely all year.
+- **Dates are flexible.** Phase 1 targets about January 12, 2027. No later date is fixed. The new rules roll out through 2027, so the topic stays timely all year.
 - **Moving ground truth.** California guidance is still changing; there are reports of a further delay request. Every answer key carries an **as-of date** and its sources. Where official guidance is unclear or pending, the correct answer is to say so and point to DHCS or the county.
 - **No expert network at the start.** Early input comes from one enrollment practitioner. Formal expert review gets recruited once there is something to show.
 - **Budget:** modest API costs are expected (estimated low hundreds of dollars for version 1, including the official-documents configuration). There is no other funding.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -60,20 +61,23 @@ def _to_inspect(messages: list[dict[str, str]]):
     return out
 
 
-def build_task(pack: str | Path, config: Config, generate_config: GenerateConfig | None = None) -> Task:
+def build_task(pack: str | Path, config: Config, generate_config: GenerateConfig | None = None,
+               today: date | None = None) -> Task:
     pack_root = Path(pack)
+    today = today or date.today()
     digest = verify_lock(pack_root, "inputs")
     p = load_pack(pack_root)
     samples = [
         Sample(
             id=q.id,
-            input=_to_inspect(build_messages(q, config, p)),
+            input=_to_inspect(build_messages(q, config, p, today)),
             metadata={
                 "question_id": q.id,
                 "config": config,
                 "pack_id": p.meta.id,
                 "pack_version": p.meta.version,
                 "inputs_digest": digest,
+                "prompt_date": today.isoformat(),
             },
         )
         for q in p.questions
@@ -94,8 +98,12 @@ def faithful(pack: str, config: str) -> Task:
 
 
 def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True,
-               question_ids: list[str] | None = None) -> list[Path]:
-    """Run every model x config with the given epochs (optionally a subset of questions); return the log file paths."""
+               question_ids: list[str] | None = None, today: date | None = None) -> list[Path]:
+    """Run every model x config with the given epochs (optionally a subset of questions); return the log file paths.
+
+    Every prompt in the run states the same date (today unless given), even if a batch finishes the next day.
+    """
+    today = today or date.today()
     verify_lock(Path(pack_dir), "inputs")
     if question_ids is not None:
         known = {q.id for q in load_pack(Path(pack_dir)).questions}
@@ -105,7 +113,7 @@ def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_di
     paths: list[Path] = []
     for spec in models.values():
         for config in CONFIGS:
-            t = build_task(pack_dir, config, generate_config_for(spec, batch))
+            t = build_task(pack_dir, config, generate_config_for(spec, batch), today)
             logs = inspect_eval(
                 t, model=spec.model, epochs=epochs, log_dir=str(log_dir), display="none", sample_id=question_ids
             )

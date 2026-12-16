@@ -38,7 +38,9 @@ def test_extract_from_mock_run(tmp_path):
     assert parse_key(r.key) == (r.model_requested, r.config, r.question_id, r.epoch)
     docs = [x for x in rows if x.config == "official_docs"][0]
     assert docs.system_prompt_sha256 and docs.system_prompt_chars > 100
-    assert [x for x in rows if x.config == "closed_book"][0].system_prompt_sha256 is None
+    closed = [x for x in rows if x.config == "closed_book"][0]
+    assert closed.system_prompt_sha256 and closed.system_prompt_chars < 100  # the date line only
+    assert {x.prompt_date for x in rows} == {date.today().isoformat()}
 
 
 def test_cost_computed():

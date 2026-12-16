@@ -101,3 +101,16 @@ def test_cli_run_questions_option(tmp_path, capsys):
     rc = main(["run", str(pack), "--models", str(tmp_path / "m.yaml"), "--epochs", "1",
                "--log-dir", str(tmp_path / "l"), "--no-batch", "--questions", "q1"])
     assert rc == 0 and "wrote 2 logs" in capsys.readouterr().out
+
+
+def test_run_matrix_gives_every_sample_the_same_date(tmp_path):
+    from datetime import date
+
+    pack = copy_fixture(tmp_path)
+    write_lock(pack, "inputs")
+    logs = run_matrix(pack, MOCK, epochs=1, log_dir=tmp_path / "logs", batch=False, today=date(2027, 1, 4))
+    for path in logs:
+        for s in read_eval_log(str(path)).samples:
+            assert s.input[0].role == "system"
+            assert s.input[0].text.startswith("Today's date is January 4, 2027.")
+            assert s.metadata["prompt_date"] == "2027-01-04"

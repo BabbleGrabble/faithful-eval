@@ -166,6 +166,11 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
         locked_at = "not locked"
     starts = sorted(a.started_at[:10] for a in answers)
     run_dates = f"{starts[0]} to {starts[-1]}" if starts else "n/a"
+    prompt_dates = sorted({a.prompt_date for a in answers if a.prompt_date})
+    date_note = (
+        f"Every prompt stated today's date as {', '.join(prompt_dates)}, as consumer chat apps do."
+        if prompt_dates else "Prompts did not state a date."
+    )
 
     returned: dict[str, set[str]] = defaultdict(set)
     settings: dict[str, dict] = {}
@@ -193,7 +198,7 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
     parts = [
         f"# {PUBLIC_NAME}",
         f"## {pack.meta.name}",
-        f"As of: sources and questions locked {locked_at}; models run {run_dates}.",
+        f"As of: sources and questions locked {locked_at}; models run {run_dates}. {date_note}",
         f"> {pack.meta.disclaimer}",
         "### Models",
         _table(["Requested", "Returned (exact)", "Settings"],
