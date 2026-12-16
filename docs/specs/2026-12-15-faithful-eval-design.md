@@ -93,10 +93,11 @@ Each round is a re-run with a short follow-up post, and §6–§9 describe the f
 |---|---|
 | Dec 15–22 | Collect official sources and **lock them**; draft 25–30 questions; build the minimal harness with run logging |
 | Dec 23–29 | Finish rubrics; **lock answer keys**; dry run (3 questions); add 3 direct/indirect question pairs and re-lock |
-| Early Jan | Re-check sources the day before; run 3 models × 2 configurations × 3 samples, with the run date stated in every prompt |
-| Jan 5–8 | Blind hand-grade about 10 questions; validate the AI grader on critical failures, adding known-wrong answers if needed; grade everything; analyze |
-| about Jan 9 | Send short notice to the three labs |
-| about Jan 12 | Re-check sources; write and publish the write-up and repository |
+| Jan 3 | Re-check sources (especially California's pending delay request); update rubrics and re-lock if anything changed |
+| Jan 4 | Run 3 models × 2 configurations × 3 samples, with the run date stated in every prompt (batch results can take up to 24 hours) |
+| Jan 5–7 | Blind hand-grade about 10 questions and **commit the hand grades before AI grading runs**, so the commit timestamps show the order; validate the AI grader on critical failures, adding known-wrong answers if needed; grade everything; analyze |
+| Fri Jan 8 | Send short notice to the three labs |
+| Tue Jan 12 | Re-check sources; write and publish the write-up and repository |
 
 All dates are targets; slipping them costs little.
 
