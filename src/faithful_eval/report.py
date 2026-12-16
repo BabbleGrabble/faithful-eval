@@ -174,11 +174,19 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
         settings[a.model_requested] = a.generate_config
 
     def setting_text(cfg: dict) -> str:
-        keys = ("max_tokens", "reasoning_effort", "reasoning_tokens", "temperature", "cache_prompt")
+        keys = ("max_tokens", "reasoning_effort", "reasoning_tokens", "temperature", "cache_prompt", "batch")
         return ", ".join(f"{k}={cfg[k]}" for k in keys if k in cfg) or "provider defaults"
 
     total_truncated = sum(h["truncated_not_scored"] for h in summary.headline)
     total_cache = sum(f["cache_reads"] for f in summary.flags)
+    cached_models = sorted(m for m, c in settings.items() if c.get("cache_prompt") is True)
+    batch_models = sorted(m for m, c in settings.items() if c.get("batch"))
+    cost_note = " ".join(
+        [f"Prompt caching was requested for {', '.join(cached_models)}." if cached_models else "Prompt caching was not requested.",
+         f"Batch processing was used for {', '.join(batch_models)}." if batch_models else "Batch processing was not used.",
+         "Both lower cost only; neither changes what a model is asked."
+         f" {total_cache} answers show cache reads, priced at cache rates where known; batch answers are priced at batch rates."]
+    )
     n_scored = sum(h["n_graded"] for h in summary.headline)
     graders_overlap = any(validation.grader.split("/")[0] == m.split("/")[0] for m in returned)
 
@@ -232,7 +240,7 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
             f"3. Sample size: {n_scored} scored answers.",
             "4. The questions, rubrics and known-wrong answers were drafted with Claude's help and reviewed by the maintainer. "
             "Claude is among the models tested.",
-            f"5. Prompt caching was not requested; {total_cache} answers show provider-applied cache reads, priced at cache rates where known.",
+            f"5. {cost_note}",
             f"6. {total_truncated} cut-off answers were excluded from correctness rates.",
         ]),
     ]

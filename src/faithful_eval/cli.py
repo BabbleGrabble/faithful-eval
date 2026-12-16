@@ -47,7 +47,7 @@ def _run(args: argparse.Namespace) -> int:
     from faithful_eval.lock import LockError
 
     try:
-        logs = run_matrix(Path(args.pack_dir), load_models(Path(args.models)), args.epochs, Path(args.log_dir))
+        logs = run_matrix(Path(args.pack_dir), load_models(Path(args.models)), args.epochs, Path(args.log_dir), batch=not args.no_batch)
     except LockError as e:
         print(e)
         return 1
@@ -207,6 +207,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--models", required=True)
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--log-dir", required=True)
+    p.add_argument("--no-batch", action="store_true", help="send requests directly instead of through provider batch APIs")
     p.set_defaults(func=_run)
 
     p = sub.add_parser("extract", help="extract answer records from Inspect logs")

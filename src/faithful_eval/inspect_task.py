@@ -41,12 +41,14 @@ def load_models(path: Path) -> dict[str, ModelSpec]:
     return {label: ModelSpec.model_validate(spec) for label, spec in data.items()}
 
 
-def generate_config_for(spec: ModelSpec) -> GenerateConfig:
+def generate_config_for(spec: ModelSpec, batch: bool = True) -> GenerateConfig:
+    # Caching and batch processing lower cost and latency only; neither changes what a model is asked.
     return GenerateConfig(
         max_tokens=MAX_TOKENS,
         reasoning_effort=spec.reasoning_effort,
         reasoning_tokens=spec.reasoning_tokens,
-        cache_prompt=False,  # no deliberate prompt caching; provider-applied caching is recorded
+        cache_prompt=True,
+        batch=True if batch else None,
     )
 
 
@@ -91,13 +93,13 @@ def faithful(pack: str, config: str) -> Task:
     return build_task(pack, config)  # type: ignore[arg-type]
 
 
-def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path) -> list[Path]:
+def run_matrix(pack_dir: Path, models: dict[str, ModelSpec], epochs: int, log_dir: Path, batch: bool = True) -> list[Path]:
     """Run every model x config with the given epochs; return the log file paths."""
     verify_lock(Path(pack_dir), "inputs")
     paths: list[Path] = []
     for spec in models.values():
         for config in CONFIGS:
-            t = build_task(pack_dir, config, generate_config_for(spec))
+            t = build_task(pack_dir, config, generate_config_for(spec, batch))
             logs = inspect_eval(
                 t, model=spec.model, epochs=epochs, log_dir=str(log_dir), display="none"
             )

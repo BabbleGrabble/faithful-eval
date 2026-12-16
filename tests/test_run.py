@@ -46,7 +46,26 @@ def test_load_models(tmp_path):
 
 def test_generate_config_max_tokens():
     cfg = generate_config_for(ModelSpec(model="m", reasoning_effort="low"))
-    assert cfg.max_tokens == 16000 and cfg.reasoning_effort == "low" and cfg.cache_prompt is False
+    assert cfg.max_tokens == 16000 and cfg.reasoning_effort == "low"
+
+
+def test_generate_config_batch_and_cache_by_default():
+    cfg = generate_config_for(ModelSpec(model="m", reasoning_effort="low"))
+    assert cfg.cache_prompt is True and cfg.batch is True
+
+
+def test_generate_config_no_batch():
+    cfg = generate_config_for(ModelSpec(model="m", reasoning_effort="low"), batch=False)
+    assert not cfg.batch and cfg.cache_prompt is True
+
+
+def test_cli_run_accepts_no_batch(tmp_path, capsys):
+    from faithful_eval.cli import main
+
+    (tmp_path / "m.yaml").write_text("mock: {model: mockllm/model, reasoning_effort: none}\n")
+    rc = main(["run", str(copy_fixture(tmp_path)), "--models", str(tmp_path / "m.yaml"), "--epochs", "1",
+               "--log-dir", str(tmp_path / "l"), "--no-batch"])
+    assert rc == 1 and "not locked: inputs" in capsys.readouterr().out
 
 
 def test_cli_run_refuses_unlocked(tmp_path, capsys):

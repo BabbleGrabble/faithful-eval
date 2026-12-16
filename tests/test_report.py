@@ -110,3 +110,14 @@ def test_render_includes_required_parts():
     for s in ("fAIthful: testing whether AI gets high-stakes rules right", p.meta.disclaimer, "As of",
               "Limitations", "mockllm/model", "drafted with Claude", "caching", "No second grader"):
         assert s in md
+
+
+def test_render_discloses_batch_and_caching():
+    p = load_pack(FIX)
+    a = make_answer("mockllm/model", "closed_book", "q1", 1)
+    a.generate_config = {"max_tokens": 16000, "cache_prompt": True, "batch": True}
+    md = render_markdown(summarize(make_rows(model="mockllm/model", critical=[True, False])), p, [a], passing_validation())
+    assert "batch=True" in md and "cache_prompt=True" in md
+    assert "Prompt caching was requested for mockllm/model" in md
+    assert "Batch processing was used for mockllm/model" in md
+    assert "neither changes what a model is asked" in md

@@ -17,6 +17,7 @@ class Price(BaseModel):
     output_per_mtok: float
     cache_read_per_mtok: float | None = None
     cache_write_per_mtok: float | None = None
+    batch_multiplier: float | None = None  # e.g. 0.5 for a 50% batch discount
     as_of: date
     source_url: str
 
@@ -26,14 +27,25 @@ def load_pricing(path: Path) -> dict[str, Price]:
     return {model: Price.model_validate(v) for model, v in data.items()}
 
 
-def cost_for(input_tokens: int, output_tokens: int, cache_read_tokens: int, cache_write_tokens: int, price: Price) -> float:
+def is_batch(generate_config: dict) -> bool:
+    return bool(generate_config.get("batch"))
+
+
+def cost_for(input_tokens: int, output_tokens: int, cache_read_tokens: int, cache_write_tokens: int, price: Price,
+             batch: bool = False) -> float:
     read_rate = price.cache_read_per_mtok
     write_rate = price.cache_write_per_mtok
     if (cache_read_tokens and read_rate is None) or (cache_write_tokens and write_rate is None):
         warnings.warn("cache tokens priced at the input rate: no cache rate in pricing", stacklevel=2)
     read_rate = price.input_per_mtok if read_rate is None else read_rate
     write_rate = price.input_per_mtok if write_rate is None else write_rate
-    return (
+    multiplier = 1.0
+    if batch:
+        if price.batch_multiplier is None:
+            warnings.warn("batch run priced at list rates: no batch_multiplier in pricing", stacklevel=2)
+        else:
+            multiplier = price.batch_multiplier
+    return multiplier * (
         input_tokens * price.input_per_mtok
         + output_tokens * price.output_per_mtok
         + cache_read_tokens * read_rate
@@ -123,7 +135,7 @@ def extract_answers(log_paths: list[Path], pricing: dict[str, Price]) -> list[An
                     reasoning_tokens=usage.reasoning_tokens if usage else None,
                     cache_read_tokens=cache_read,
                     cache_write_tokens=cache_write,
-                    cost_usd=cost_for(input_tokens, output_tokens, cache_read, cache_write, price) if price else None,
+                    cost_usd=cost_for(input_tokens, output_tokens, cache_read, cache_write, price, is_batch(gen)) if price else None,
                 )
             )
     return rows

@@ -5,7 +5,7 @@ from inspect_ai import eval as inspect_eval
 from inspect_ai.model import ModelOutput, get_model
 
 from conftest import copy_fixture
-from faithful_eval.extract import Price, cost_for, extract_answers, load_pricing, parse_key
+from faithful_eval.extract import Price, cost_for, extract_answers, is_batch, load_pricing, parse_key
 from faithful_eval.inspect_task import ModelSpec, build_task, generate_config_for
 from faithful_eval.lock import write_lock
 
@@ -50,12 +50,33 @@ def test_cost_computed():
         assert cost_for(0, 0, 0, 1_000_000, price) == pytest.approx(3.0)  # no cache-write rate
 
 
+def test_batch_discount_applied():
+    price = Price(input_per_mtok=3.0, output_per_mtok=15.0, cache_read_per_mtok=0.3, cache_write_per_mtok=3.75,
+                  batch_multiplier=0.5, as_of=date(2026, 12, 20), source_url="u")
+    assert cost_for(1_000_000, 500_000, 1_000_000, 0, price, batch=True) == pytest.approx((3.0 + 7.5 + 0.3) * 0.5)
+    assert cost_for(1_000_000, 500_000, 1_000_000, 0, price, batch=False) == pytest.approx(3.0 + 7.5 + 0.3)
+
+
+def test_batch_without_multiplier_warns():
+    price = Price(input_per_mtok=1.0, output_per_mtok=2.0, as_of=date(2026, 12, 20), source_url="u")
+    with pytest.warns(UserWarning, match="batch"):
+        assert cost_for(1_000_000, 0, 0, 0, price, batch=True) == pytest.approx(1.0)
+
+
+def test_is_batch():
+    assert is_batch({"batch": True}) and is_batch({"batch": 100}) and is_batch({"batch": {"size": 50}})
+    assert not is_batch({}) and not is_batch({"batch": None}) and not is_batch({"batch": False})
+
+
 def test_priced_extract(tmp_path):
     logs = mock_run(tmp_path, epochs=1)
     price = Price(input_per_mtok=1.0, output_per_mtok=2.0, cache_read_per_mtok=None, cache_write_per_mtok=None,
-                  as_of=date(2026, 12, 20), source_url="u")
+                  batch_multiplier=0.5, as_of=date(2026, 12, 20), source_url="u")
     rows = extract_answers(logs, {"mockllm/model": price})
     assert all(r.cost_usd is not None and r.cost_usd > 0 for r in rows)
+    for r in rows:  # runs default to batch, so the batch rate applies
+        assert is_batch(r.generate_config)
+        assert r.cost_usd == pytest.approx(0.5 * (r.input_tokens * 1.0 + r.output_tokens * 2.0) / 1_000_000)
 
 
 def test_empty_and_truncated_kept(tmp_path):  # Review Focus 4
