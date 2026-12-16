@@ -55,6 +55,23 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _extract(args: argparse.Namespace) -> int:
+    from faithful_eval.extract import extract_answers, load_pricing
+    from faithful_eval.jsonl import write_jsonl
+
+    logs = sorted(Path(args.log_dir).glob("*.eval"))
+    pricing = load_pricing(Path(args.pricing)) if args.pricing else {}
+    rows = extract_answers(logs, pricing)
+    write_jsonl(Path(args.out), rows)
+    unpriced = sorted({r.model_requested for r in rows if r.cost_usd is None})
+    print(
+        f"{len(rows)} answers: {sum(r.empty for r in rows)} empty, {sum(r.truncated for r in rows)} truncated, "
+        f"{sum(r.errored for r in rows)} errored, {sum(r.cache_read_tokens > 0 for r in rows)} with cache reads"
+    )
+    print(f"unpriced models: {', '.join(unpriced) if unpriced else 'none'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="faithful-eval",
@@ -82,6 +99,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--log-dir", required=True)
     p.set_defaults(func=_run)
+
+    p = sub.add_parser("extract", help="extract answer records from Inspect logs")
+    p.add_argument("log_dir")
+    p.add_argument("--pricing")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_extract)
 
     return parser
 

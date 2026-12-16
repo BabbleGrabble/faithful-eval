@@ -1,0 +1,4 @@
+# Filled on the run date from each provider's pricing page. Keys match config/models.yaml model strings.
+# Prices are US dollars per million tokens. Cache rates are optional; when missing, cache tokens are priced at the input rate (with a warning).
+#
+# openai/<model-id>: {input_per_mtok: 0.0, output_per_mtok: 0.0, cache_read_per_mtok: 0.0, as_of: 2026-12-XX, source_url: "https://..."}
