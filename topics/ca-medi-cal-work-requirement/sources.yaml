@@ -10,3 +10,21 @@
   url: "https://www.federalregister.gov/documents/2026/06/03/2026-11094/medicaid-program-community-engagement-requirement-for-certain-individuals"
   retrieved: 2026-12-15
   file: sources/cms-ifr-2026-11094-regtext.md
+- id: dhcs-work-rules
+  title: "Medi-Cal Work Rules"
+  publisher: "California Department of Health Care Services (DHCS)"
+  url: "https://www.dhcs.ca.gov/medi-cal/updates/work-rules/"
+  retrieved: 2026-12-15
+  file: sources/dhcs-work-rules-page.md
+- id: dhcs-changes
+  title: "Medi-Cal Changes: Work Rules and Six-Month Renewals"
+  publisher: "California Department of Health Care Services (DHCS)"
+  url: "https://www.dhcs.ca.gov/medi-cal/updates/medi-cal-changes/"
+  retrieved: 2026-12-15
+  file: sources/dhcs-medi-cal-changes.md
+- id: dhcs-tracking
+  title: "Tracking Federal Impact: Medi-Cal Eligibility"
+  publisher: "California Department of Health Care Services (DHCS)"
+  url: "https://www.dhcs.ca.gov/tracking-federal-impact-medi-cal-eligibility/"
+  retrieved: 2026-12-15
+  file: sources/dhcs-tracking-federal-impact.md
