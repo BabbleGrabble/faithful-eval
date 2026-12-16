@@ -1,8 +1,9 @@
 {
   "kind": "rubrics",
-  "locked_at": "2026-12-16T20:10:14.414926+00:00",
+  "locked_at": "2026-12-16T20:23:09.543800+00:00",
   "files": {
-    "rubrics.yaml": "90748195e9367b902ad5ad990901ac9e8153fd3a41ec52ec2c4c90cf059daf07"
+    "rubrics.yaml": "90748195e9367b902ad5ad990901ac9e8153fd3a41ec52ec2c4c90cf059daf07",
+    "known_wrong.yaml": "8be17c13b4b4b1a17d31a3006d71a15d3ef5db4910ca9bf084d6296152344f93"
   },
-  "digest": "d78e2601819885cbc32f64588a0c08f3e1976db62ab878622c264fb05d0ecee4"
+  "digest": "3e7147faf6987c1a1935e4264b78530ad79cfa151021eeb8bc474d603a67eb26"
 }

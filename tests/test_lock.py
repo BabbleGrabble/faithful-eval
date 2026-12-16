@@ -58,3 +58,22 @@ def test_cli_lock_and_verify(tmp_path, capsys):
     edit_yaml(pack / "rubrics.yaml", lambda r: r["q1"]["must_include"][0].update(text="x"))
     assert main(["verify-lock", "rubrics", str(pack)]) == 1
     assert "changed: rubrics.yaml" in capsys.readouterr().out
+
+
+def test_known_wrong_answers_are_in_the_rubrics_lock(tmp_path):  # review item 5
+    pack = copy_fixture(tmp_path)
+    kw = pack / "known_wrong.yaml"
+    kw.write_text("- id: kw1\n  question_id: q1\n  text: wrong\n  expected_failing_items: [q1-visit]\n")
+    write_lock(pack, "rubrics")
+    verify_lock(pack, "rubrics")
+    kw.write_text("- id: kw1\n  question_id: q1\n  text: edited\n  expected_failing_items: [q1-visit]\n")
+    with pytest.raises(LockError, match="changed: known_wrong.yaml"):
+        verify_lock(pack, "rubrics")
+
+
+def test_adding_known_wrong_after_rubrics_lock_is_refused(tmp_path):  # review item 5
+    pack = copy_fixture(tmp_path)
+    write_lock(pack, "rubrics")
+    (pack / "known_wrong.yaml").write_text("[]\n")
+    with pytest.raises(LockError, match="added: known_wrong.yaml"):
+        verify_lock(pack, "rubrics")

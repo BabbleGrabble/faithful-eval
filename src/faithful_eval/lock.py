@@ -15,6 +15,7 @@ from faithful_eval.pack import load_pack
 LockKind = Literal["inputs", "rubrics"]
 INPUT_BASE_FILES = ("pack.yaml", "questions.yaml", "sources.yaml")
 RUBRIC_FILES = ("rubrics.yaml",)
+OPTIONAL_RUBRIC_FILES = ("known_wrong.yaml",)  # the grader check's planted errors are part of the answer key
 
 
 class LockError(Exception):
@@ -27,7 +28,7 @@ def _lock_path(pack_root: Path, kind: LockKind) -> Path:
 
 def _covered_files(pack_root: Path, kind: LockKind) -> list[str]:
     if kind == "rubrics":
-        return list(RUBRIC_FILES)
+        return list(RUBRIC_FILES) + [f for f in OPTIONAL_RUBRIC_FILES if (Path(pack_root) / f).exists()]
     files = list(INPUT_BASE_FILES)
     sources = yaml.safe_load((Path(pack_root) / "sources.yaml").read_text()) or []
     files += [s["file"] for s in sources if isinstance(s, dict) and "file" in s]

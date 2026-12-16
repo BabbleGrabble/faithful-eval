@@ -30,6 +30,8 @@ class AnswerGrade(BaseModel):
     output_tokens: int = 0
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    inputs_digest: str | None = None  # the locked inputs (incl. grader notes in pack.yaml) this grade used
+    rubrics_digest: str | None = None  # the locked rubrics and known-wrong answers this grade used
 
 
 class GraderReply(BaseModel):
@@ -181,7 +183,8 @@ async def grade_all(answers: list[BlindAnswer], pack: Pack, grader_model: str, c
 
     from faithful_eval.lock import verify_lock
 
-    verify_lock(pack.root, "rubrics")
+    rubrics_digest = verify_lock(pack.root, "rubrics")
+    inputs_digest = verify_lock(pack.root, "inputs")  # grader notes live in pack.yaml
     model = get_model(grader_model, config=grader_config(reasoning_effort, batch))
     settings = {"reasoning_effort": reasoning_effort, "batch": batch}
     # batch requests are queued by the provider, so let them all be in flight together
@@ -199,4 +202,5 @@ async def grade_all(answers: list[BlindAnswer], pack: Pack, grader_model: str, c
                 cache_write_tokens=(u.input_tokens_cache_write or 0) if u else 0,
             )
 
-    return list(await asyncio.gather(*(grade_answer(a, pack, generate, grader_model, settings) for a in answers)))
+    grades = await asyncio.gather(*(grade_answer(a, pack, generate, grader_model, settings) for a in answers))
+    return [g.model_copy(update={"inputs_digest": inputs_digest, "rubrics_digest": rubrics_digest}) for g in grades]

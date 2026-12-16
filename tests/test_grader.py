@@ -124,6 +124,7 @@ def test_cli_grade_requires_rubrics_lock_then_runs(tmp_path, capsys):
     args = ["grade", str(tmp_path / "b.jsonl"), str(pack), "--grader", "mockllm/model", "--out", str(tmp_path / "g.jsonl")]
     assert main(args) == 1 and "not locked: rubrics" in capsys.readouterr().out
     write_lock(pack, "rubrics")
+    write_lock(pack, "inputs")
     assert main(args) == 0
     grades = read_jsonl(tmp_path / "g.jsonl", AnswerGrade)
     assert grades[0].status == "grading_error"  # mockllm default output is not JSON
@@ -211,3 +212,33 @@ def test_grade_all_keeps_other_grades_when_one_request_fails(tmp_path, monkeypat
     answers = [BlindAnswer(answer_id=f"a-{i}", question_id="q1", text="BOOM" if i == 2 else "fine") for i in range(4)]
     grades = asyncio.run(grade_all(answers, p, "fake/model"))
     assert [g.status for g in grades] == ["ok", "ok", "grading_error", "ok"]
+
+
+def test_grade_all_needs_both_locks_and_records_their_digests(tmp_path, monkeypatch):  # review item 5
+    import inspect_ai.model as im
+
+    from conftest import copy_fixture
+    from faithful_eval.grader import grade_all
+    from faithful_eval.lock import LockError, read_lock, write_lock
+
+    pack_dir = copy_fixture(tmp_path)
+    write_lock(pack_dir, "rubrics")
+    p = load_pack(pack_dir, require_rubrics=True)
+    good = json.dumps({"items": [{"id": i, "present": False} for i in ids_for(p, "q1")]})
+
+    class Out:
+        completion = good
+        usage = None
+
+    class FakeModel:
+        async def generate(self, prompt):
+            return Out()
+
+    monkeypatch.setattr(im, "get_model", lambda *a, **k: FakeModel())
+    answers = [BlindAnswer(answer_id="a-1", question_id="q1", text="x")]
+    with pytest.raises(LockError, match="not locked: inputs"):  # grader notes live in pack.yaml
+        asyncio.run(grade_all(answers, p, "fake/model"))
+    write_lock(pack_dir, "inputs")
+    [g] = asyncio.run(grade_all(answers, p, "fake/model"))
+    assert g.inputs_digest == read_lock(pack_dir, "inputs")["digest"]
+    assert g.rubrics_digest == read_lock(pack_dir, "rubrics")["digest"]
