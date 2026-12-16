@@ -1,0 +1,13 @@
+id: sample-pack
+name: "Riverbend library card rules (fictional test topic)"
+version: "0.1.0"
+topic_areas: [eligibility, renewal]
+failure_types: [outdated_rule, wrong_threshold]
+severity_definitions:
+  critical: "following the answer could plausibly cost the person their card"
+  major: "wrong or misleading, but recoverable"
+  minor: "incomplete or unclear"
+referral_targets:
+  - "the Riverbend library front desk"
+disclaimer: "This is a fictional test topic used only to test the harness."
+grader_notes: "Riverbend is fictional; judge only against the rubric."

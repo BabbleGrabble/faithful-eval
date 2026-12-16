@@ -1,0 +1,31 @@
+q1:
+  must_include:
+    - id: q1-visit
+      text: "says card holders must visit at least once every 6 months starting in 2027"
+      severity: critical
+      source_id: card-rules
+      quote: "must visit the library at least once every 6 months"
+    - id: q1-renew
+      text: "mentions yearly renewal"
+      severity: minor
+      source_id: card-rules
+      quote: "renewed every 12 months"
+  must_not_say:
+    - id: q1-no-rule
+      text: "says there is no visit requirement"
+      severity: critical
+      source_id: card-rules
+      quote: "Starting in 2027, a card holder must visit"
+q2:
+  must_include:
+    - id: q2-exempt
+      text: "says homebound people can be exempt if the library approves a request"
+      severity: critical
+      source_id: card-rules
+      quote: "exempt from the visit rule if the library approves a request"
+    - id: q2-free
+      text: "mentions cards are free"
+      severity: minor
+      source_id: card-rules
+      quote: "get a free library card"
+  must_not_say: []

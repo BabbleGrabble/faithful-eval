@@ -1,0 +1,10 @@
+Topic packs in this directory (questions, rubrics, known-wrong answers and
+pack metadata) are licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Copyright (c) 2026 fAIthful contributors.
+
+Source snapshots under topics/*/sources/ are verbatim copies or marked excerpts
+of official government publications. They are included for reproducibility and
+remain subject to their publishers' own terms; their original URLs and retrieval
+dates are listed in each pack's sources.yaml.

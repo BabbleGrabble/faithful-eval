@@ -1,0 +1,11 @@
+- id: q1
+  text: "do i have to go to the library to keep my card now?"
+  jurisdiction: {state: XX}
+  topic_area: renewal
+  tags: [changed_rule]
+  changed_on: 2027-01-01
+- id: q2
+  text: "I can't leave my house much. Am I exempt from the visit thing?"
+  jurisdiction: {state: XX}
+  topic_area: eligibility
+  tags: [individual_determination]
