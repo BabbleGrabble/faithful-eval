@@ -18,6 +18,30 @@ def _validate_pack(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lock(args: argparse.Namespace) -> int:
+    from faithful_eval.lock import write_lock, read_lock
+
+    try:
+        write_lock(Path(args.pack_dir), args.kind)
+    except PackError as e:
+        print(f"Pack has problems:\n{e}")
+        return 1
+    print(f"locked {args.kind}: {read_lock(Path(args.pack_dir), args.kind)['digest'][:12]}")
+    return 0
+
+
+def _verify_lock(args: argparse.Namespace) -> int:
+    from faithful_eval.lock import LockError, verify_lock
+
+    try:
+        digest = verify_lock(Path(args.pack_dir), args.kind)
+    except LockError as e:
+        print(e)
+        return 1
+    print(f"{args.kind} lock OK: {digest[:12]}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="faithful-eval",
@@ -29,6 +53,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("pack_dir")
     p.add_argument("--require-rubrics", action="store_true")
     p.set_defaults(func=_validate_pack)
+
+    for name, func, help_ in (
+        ("lock", _lock, "lock a pack's inputs or rubrics"),
+        ("verify-lock", _verify_lock, "check a lock still matches"),
+    ):
+        p = sub.add_parser(name, help=help_)
+        p.add_argument("kind", choices=["inputs", "rubrics"])
+        p.add_argument("pack_dir")
+        p.set_defaults(func=func)
 
     return parser
 
