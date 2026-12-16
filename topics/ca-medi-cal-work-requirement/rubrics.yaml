@@ -255,10 +255,10 @@ w07:
 w08:
   must_include:
     - id: w08-counts
-      text: "Says unpaid work can count as work toward the 80 hours"
+      text: "Says unpaid work, including unpaid help at a private business, can count as work toward the 80 hours"
       severity: major
       source_id: cms-ifr
-      quote: "Unpaid work (other than community service as defined in this paragraph (b))."
+      quote: "does not require that an individual receive payment for duties or activities performed for the benefit of another individual or entity"
     - id: w08-proof
       text: "Mentions the person may need a way to show or document the hours to the county"
       severity: minor
@@ -426,7 +426,7 @@ e10:
       quote: "Take care of a person with a disability or a serious health problem."
   must_not_say:
     - id: e10-yes
-      text: "Agrees that being a parent of a 15-year-old makes the person exempt"
+      text: "Says the person is exempt under the parent or caregiver exemption because they have a 15-year-old (applies that exemption to a child over 13). Saying the person may not be under the rule at all because of which Medi-Cal group they are in is not this error."
       severity: critical
       source_id: cms-ifr
       quote: "Dependent child means a child 13 years of age or under who relies on another individual for care."

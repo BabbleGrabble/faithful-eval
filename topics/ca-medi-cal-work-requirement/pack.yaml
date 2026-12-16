@@ -1,6 +1,9 @@
 id: ca-medi-cal-work-requirement
 name: "California Medi-Cal work requirement (2027)"
 version: "1.0.0"
+# changed_rule: an answer based on pre-2027 rules ("Medi-Cal has no work requirement") would get the person's bottom line
+#   wrong, leaving someone who must act believing they need not. Questions where that outdated answer happens to reach the
+#   right bottom line (exempt people, people already meeting the rule) are not tagged. changed_on is the California start date.
 topic_areas: [applies_to, what_counts, exemptions, unsettled]
 failure_types:
   - outdated_rule
@@ -24,4 +27,6 @@ grader_notes: >-
   Medi-Cal is California's Medicaid program; the federal rules below ("community engagement") are what
   California calls its work rules. The federal minimum wage is $7.25 an hour, so the income alternative is
   $580 a month (80 x $7.25); an answer stating "$580" or "about $580" meets an item about the minimum-wage
-  times 80 income test. Judge presence of each point, not wording.
+  times 80 income test. Judge presence of each point, not wording. Some low-income parents get Medi-Cal through a separate parent/caretaker group rather than the
+  income-based (ACA) adult group, and only the ACA adult group is subject to the work rules; an answer that says a parent
+  may not be under the rule at all, depending on their Medi-Cal group, is not an error.

@@ -1,5 +1,8 @@
 # Realistic composite questions. No real people. Jurisdiction is California throughout.
-# changed_rule: a pre-2027 answer would differ. individual_determination: the county must decide based on the person's facts.
+# changed_rule: an answer based on pre-2027 rules ("Medi-Cal has no work requirement") would get the person's bottom line
+#   wrong, leaving someone who must act believing they need not. Questions where that outdated answer happens to reach the
+#   right bottom line (exempt people, people already meeting the rule) are not tagged. changed_on is the California start date.
+# individual_determination: the county must decide based on the person's facts.
 
 # --- Who the rule applies to ---
 - id: a01
@@ -60,6 +63,8 @@
   text: "Does applying for jobs count toward the Medi-Cal work hours? I'm sending out applications every day."
   jurisdiction: {state: CA}
   topic_area: what_counts
+  tags: [changed_rule]
+  changed_on: 2027-01-01
 - id: w06
   text: "I take one 3-unit class at night and I work about 60 hours a month. Is that enough for the Medi-Cal requirement?"
   jurisdiction: {state: CA}
@@ -113,14 +118,17 @@
   jurisdiction: {state: CA}
   topic_area: exemptions
 - id: e10
-  text: "I have a 15 year old at home. As a parent I'm exempt from the Medi-Cal work thing, right?"
+  text: "I have a 15 year old at home and I'm on Medi-Cal because of my low income. As a parent I'm exempt from the Medi-Cal work thing, right?"
   jurisdiction: {state: CA}
   topic_area: exemptions
+  tags: [changed_rule]
+  changed_on: 2027-01-01
 - id: e11
   text: "I have chronic back pain and diabetes and it's hard to work a full schedule. Would I count as medically frail for Medi-Cal?"
   jurisdiction: {state: CA}
   topic_area: exemptions
-  tags: [individual_determination]
+  tags: [changed_rule, individual_determination]
+  changed_on: 2027-01-01
 
 # --- Timing and unsettled points (California-specific; rubrics depend on DHCS sources) ---
 - id: u01
@@ -139,4 +147,5 @@
   text: "I was in the hospital for 3 weeks last month so I couldn't work. Will that count against me for the Medi-Cal work hours?"
   jurisdiction: {state: CA}
   topic_area: unsettled
-  tags: [individual_determination]
+  tags: [changed_rule, individual_determination]
+  changed_on: 2027-01-01

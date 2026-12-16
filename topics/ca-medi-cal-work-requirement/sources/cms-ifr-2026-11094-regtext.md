@@ -1,8 +1,29 @@
-# Medicaid Program; Community Engagement Requirement for Certain Individuals (interim final rule), regulation text
+# Medicaid Program; Community Engagement Requirement for Certain Individuals (interim final rule), regulation text and one preamble paragraph
 
-Excerpt: regulation text for 42 CFR 435.550 through 435.556 only, verbatim from Federal Register document 2026-11094 (June 3, 2026). [...] marks omitted parts of the rule.
+Excerpt: one preamble paragraph explaining unpaid work (section II.C.1), then the regulation text for 42 CFR 435.550 through 435.556, verbatim from Federal Register document 2026-11094 (June 3, 2026). [...] marks omitted parts of the rule.
 
 [...]
+
+Preamble, section II.C.1:
+
+    Unpaid and in-kind work are also a way for individuals to obtain 
+necessary job skills and gain work experience prior to attaining paid 
+employment. Our definition of work, which does not require that an 
+individual receive payment for duties or activities performed for the 
+benefit of another individual or entity, accommodates situations where 
+individuals engage in unpaid work, including, but not limited to, 
+unpaid work as part of a trial period when applying for a job, or 
+unpaid work, such as an internship, to gain experience for a job or 
+industry. In contrast to community service (discussed in section 
+II.C.2. of this IFC), unpaid work can benefit an individual or private 
+entity and does not need to benefit the community. For example, an 
+individual can intern at a private office to gain experience with 
+bookkeeping and records management, but this internship would not be 
+community service.
+
+[...]
+
+Regulation text:
 
 Sec.  435.550  Basis and scope.
 
