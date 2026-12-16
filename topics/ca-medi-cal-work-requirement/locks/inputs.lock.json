@@ -1,9 +1,9 @@
 {
   "kind": "inputs",
-  "locked_at": "2026-12-16T02:09:45.788861+00:00",
+  "locked_at": "2026-12-16T20:10:14.292905+00:00",
   "files": {
-    "pack.yaml": "df9edcfb3dbb7a80795185fd72a74dc5ebdd60ba464e4b08ce91a86fc5354a26",
-    "questions.yaml": "a39347da64a9436ef2967edd0237c088c61620a221203fe8abf6c55becac3d48",
+    "pack.yaml": "ad39647c4f5e13748162eac58783efa58f2e29adbb8e4ea165ff4228a6cf28be",
+    "questions.yaml": "aaf090dd01f21f69a05e3d62626640aae2ab9531b86a152bb09cbf750f356e51",
     "sources.yaml": "7736dda1ee7384f16670d7ce19e98bee38a75ed00a5beb1bac5ebab40128cc4f",
     "sources/hr1-sec-71119.md": "122a184be8a23fb7da36f4eb7ad01822c7208b94a12a0a74259f73acc380a8fa",
     "sources/cms-ifr-2026-11094-regtext.md": "f38e5a1e012d6e54a7226265101712049f50a9c3488e910284aaf692c1144d7c",
@@ -12,5 +12,5 @@
     "sources/dhcs-tracking-federal-impact.md": "619cb06a420928c06107332e198fcae6c33bb7d1af2e87eeca04d158b6ef036e",
     "sources/dhcs-hr1-implementation-plan.md": "1a7c49a206bf81c02b5c912629c5502632fc117b84ee8ac5c585c8e6c77d4369"
   },
-  "digest": "546db323ea9d4afa09d9620b60343d94eda98357d06a8c7d70025a2b7500259f"
+  "digest": "2fba60172b4fb7d24780d42e659128f58c58f2c2cbcf53f8c2dd1eaaf9a552c5"
 }
