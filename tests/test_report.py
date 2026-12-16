@@ -231,3 +231,10 @@ def test_check_run_refuses_grades_from_other_rubrics(tmp_path):  # review item 6
                           inputs_digest=inputs, rubrics_digest="0" * 64)]
     with pytest.raises(ValueError, match="1 grades used rubrics other than the current lock"):
         check_run([make_answer(inputs_digest=inputs, prompt_date="2027-01-04")], grades, p)
+
+
+def test_docs_overhead_counts_cached_prompt_tokens():  # review item 9
+    rows = [row(config="closed_book", input_tokens=40),
+            row(config="official_docs", input_tokens=4, cache_write_tokens=26385),
+            row(config="official_docs", input_tokens=4, cache_read_tokens=26385)]
+    assert summarize(rows).cost_overhead["m"] == pytest.approx(26389 - 40)

@@ -114,6 +114,11 @@ def _rate(values: list[bool]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def _prompt_tokens(r: ResultRow) -> int:
+    # every provider's input_tokens (as Inspect reports it) excludes cached tokens, so add them back
+    return r.input_tokens + r.cache_read_tokens + r.cache_write_tokens
+
+
 def summarize(rows: list[ResultRow]) -> Summary:
     groups: dict[tuple[str, str], list[ResultRow]] = defaultdict(list)
     for r in rows:
@@ -173,7 +178,7 @@ def summarize(rows: list[ResultRow]) -> Summary:
         cb = groups.get((model, "closed_book"))
         od = groups.get((model, "official_docs"))
         s.cost_overhead[model] = (
-            mean(r.input_tokens for r in od) - mean(r.input_tokens for r in cb) if cb and od else None
+            mean(_prompt_tokens(r) for r in od) - mean(_prompt_tokens(r) for r in cb) if cb and od else None
         )
     return s
 
