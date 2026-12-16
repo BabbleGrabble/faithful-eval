@@ -75,7 +75,7 @@ This post says what I'll measure, how, and what would count as each outcome, bef
 
 Each of these would be a finding, and I'll report it as one:
 
-- **Official documents don't cut critical errors.** If the interval for the difference includes zero, giving models the real rules didn't measurably help. That would matter for everyone building a benefits chatbot on retrieval.
+- **Official documents don't reduce critical errors.** If the interval for the difference includes zero, giving models the real rules didn't measurably help. That would matter for everyone building a benefits chatbot on retrieval.
 - **From memory, critical errors are rare on the changed rules:** a critical-error rate below 10% on the 16 changed-rule questions, pooled across models. That would mean these models already know the 2027 rule well, and the stale-knowledge worry doesn't apply here.
 - **Indirect questions do no worse than direct ones.** Then the pattern from the dry run doesn't hold.
 - **The grader fails validation.** Then I revise the grader's instructions, never the answer keys, and check again. If it still fails, the post reports the hand-graded results and says the automated grades couldn't be trusted. The hand-graded set covers only 60 answers on 10 questions, so it will be presented as limited evidence, not as the full result.
