@@ -153,7 +153,11 @@ def _validate_grader(args: argparse.Namespace) -> int:
 
     run = Path(args.run_dir)
     pack = load_pack(Path(args.pack_dir), require_rubrics=True)
-    human = read_human_sheet(run / "human_sheet.csv")
+    try:
+        human = read_human_sheet(run / "human_sheet.csv", pack)
+    except ValueError as e:
+        print(e)
+        return 1
     ai = read_jsonl(run / "ai_grades.jsonl", AnswerGrade)
     key = json.loads((run / "blind_key.json").read_text())
 
@@ -173,7 +177,7 @@ def _validate_grader(args: argparse.Namespace) -> int:
                                        reasoning_effort=args.second_grader_effort, batch=not args.no_batch))
         write_jsonl(run / "second_grader_grades.jsonl", second)
 
-    report = validate_grader(human, ai, kw_grades, pack, key, second)
+    report = validate_grader(human, ai, kw_grades, pack, key, second, known_wrong=known)
     (run / "validation.json").write_text(report.model_dump_json(indent=2) + "\n")
     print(report.model_dump_json(indent=2))
     print(f"passed: {str(report.passed).lower()}")

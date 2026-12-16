@@ -158,3 +158,50 @@ def test_cli_validate_grader(tmp_path, capsys):
     report = json.loads((tmp_path / "validation.json").read_text())
     assert report["human_critical"] == 2 and report["sufficient"] is False
     assert "passed: false" in capsys.readouterr().out
+
+
+def test_enough_real_failures_means_known_wrong_are_not_pooled():  # review item 4
+    human, ai, key = make_grades(n=60, critical_human=10, ai_catches=9)
+    rep = validate_grader(human, ai, make_kw_grades(total=6, caught=0), pack(), key)
+    assert rep.recall_real == pytest.approx(0.9) and rep.recall_basis == "real"
+    assert rep.recall == pytest.approx(0.9) and rep.passed
+    assert rep.recall_pooled == pytest.approx(9 / 16)  # reported, but not used
+
+
+def test_too_few_real_failures_uses_pooled_recall():  # review item 4
+    human, ai, key = make_grades(n=60, critical_human=4, ai_catches=3)
+    rep = validate_grader(human, ai, make_kw_grades(total=6, caught=6), pack(), key)
+    assert rep.recall_real == pytest.approx(0.75) and rep.recall_basis == "pooled"
+    assert rep.recall == pytest.approx(0.9) and rep.passed
+    assert any("known-wrong" in n for n in rep.notes)
+
+
+def test_known_wrong_caught_only_if_expected_items_are_flagged():  # review item 10
+    from faithful_eval.validate import KnownWrong
+
+    human, ai, key = make_grades(n=20, critical_human=10, ai_catches=10)
+    known = [KnownWrong(id="0", question_id="q1", text="t", expected_failing_items=["q1-visit"]),
+             KnownWrong(id="1", question_id="q1", text="t", expected_failing_items=["q1-no-rule"])]
+    # both grades flag a critical failure on q1-visit; only kw-0 expected that item
+    rep = validate_grader(human, ai, make_kw_grades(total=2, caught=2), pack(), key, known_wrong=known)
+    assert rep.known_wrong_total == 2 and rep.known_wrong_caught == 1
+
+
+def test_second_grader_compared_with_hand_grades():  # review item 10
+    human, ai, key = make_grades(n=30, critical_human=10, ai_catches=10)
+    _, weaker, _ = make_grades(n=30, critical_human=10, ai_catches=8)
+    second = [g.model_copy(update={"grader": "second"}) for g in weaker]
+    rep = validate_grader(human, ai, [], pack(), key, second)
+    assert rep.second_grader_recall == pytest.approx(0.8)
+
+
+def test_incomplete_sheet_names_blank_rows(tmp_path):  # review item 10
+    write_sheet(tmp_path / "s.csv", present_values=["yes", "", "no"])
+    with pytest.raises(ValueError, match=r"incomplete: 1 row has no yes/no answer \(row 3\)"):
+        read_human_sheet(tmp_path / "s.csv")
+
+
+def test_sheet_missing_items_for_an_answer(tmp_path):  # review item 10
+    write_sheet(tmp_path / "s.csv", present_values=["yes", "no"])
+    with pytest.raises(ValueError, match="a-1 is missing items: q1-no-rule, _referral, _deflection"):
+        read_human_sheet(tmp_path / "s.csv", pack())

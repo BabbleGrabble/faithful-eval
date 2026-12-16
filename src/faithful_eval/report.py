@@ -241,13 +241,16 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
                [[f["model"], f["config"], str(f["truncated"]), str(f["empty"]), str(f["unpriced"]), str(f["cache_reads"])]
                 for f in summary.flags]),
         "### Grader validation",
-        (f"Grader: {validation.grader}. On {validation.n_human_answers} hand-graded answers with "
-         f"{validation.human_critical} critical failures, plus {validation.known_wrong_total} known-wrong test answers, "
-         f"the grader caught {_pct(validation.recall)} of critical failures (bar: 90%); precision {_pct(validation.precision)}; "
-         f"item agreement {_pct(validation.item_agreement)}. Passed: {'yes' if validation.passed else 'no'}."),
+        (f"Grader: {validation.grader}. On {validation.n_human_answers} hand-graded answers, its recall on the "
+         f"{validation.human_critical} real critical failures: {_pct(validation.recall_real)}"
+         + (f"; pooled with {validation.known_wrong_total} known-wrong answers ({_pct(validation.recall_pooled)}) because "
+            f"there were fewer than 10 real failures" if validation.recall_basis == "pooled" else "")
+         + f". Bar: 90%. Precision {_pct(validation.precision)}; item agreement {_pct(validation.item_agreement)}. "
+         f"Passed: {'yes' if validation.passed else 'no'}."),
         "Recall by tested model: " + "; ".join(f"{m} {_pct(v)}" for m, v in sorted(validation.recall_by_model.items())) + ".",
-        (f"Second grader ({validation.second_grader}) agreed on critical failures for "
-         f"{_pct(validation.second_grader_critical_agreement)} of hand-graded answers."
+        (f"Second grader ({validation.second_grader}) agreed with the grader on critical failures for "
+         f"{_pct(validation.second_grader_critical_agreement)} of hand-graded answers, and caught "
+         f"{_pct(validation.second_grader_recall)} of the hand-marked critical failures."
          if validation.second_grader else "No second grader was run; self-preference by the grader is not measured."),
         "### Limitations",
         "\n".join([

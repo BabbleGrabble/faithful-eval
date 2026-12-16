@@ -167,3 +167,17 @@ def test_render_reports_errored_and_empty_counts():  # review item 1
     md = render_markdown(summarize(rows), p, [make_answer("mockllm/model")], passing_validation())
     assert "Errored (not scored)" in md and "Empty (not scored)" in md
     assert "1 errored answers and 1 empty answers were excluded" in md
+
+
+def test_render_states_recall_on_real_failures_and_basis():  # review items 4, 10
+    p = load_pack(FIX)
+    v = passing_validation().model_copy(update={
+        "recall_real": 0.75, "recall_pooled": 0.9, "recall_basis": "pooled", "recall": 0.9,
+        "human_critical": 4, "known_wrong_total": 6, "second_grader": "g2/other",
+        "second_grader_critical_agreement": 0.95, "second_grader_recall": 0.8,
+    })
+    md = render_markdown(summarize(make_rows(model="mockllm/model", critical=[True, False])), p,
+                         [make_answer("mockllm/model")], v)
+    assert "recall on the 4 real critical failures: 75%" in md
+    assert "pooled with 6 known-wrong answers (90%) because there were fewer than 10 real failures" in md
+    assert "caught 80% of the hand-marked critical failures" in md
