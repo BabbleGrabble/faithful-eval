@@ -102,6 +102,27 @@ def _grading_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def _grade(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from faithful_eval.blind import BlindAnswer
+    from faithful_eval.grader import grade_all
+    from faithful_eval.jsonl import read_jsonl, write_jsonl
+    from faithful_eval.lock import LockError
+
+    pack = load_pack(Path(args.pack_dir), require_rubrics=True)
+    blind = read_jsonl(Path(args.blind_answers), BlindAnswer)
+    try:
+        grades = asyncio.run(grade_all(blind, pack, args.grader, args.concurrency))
+    except LockError as e:
+        print(e)
+        return 1
+    write_jsonl(Path(args.out), grades)
+    errors = sum(g.status == "grading_error" for g in grades)
+    print(f"graded {len(grades)} answers: {len(grades) - errors} ok, {errors} grading_error")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="faithful-eval",
@@ -147,6 +168,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--questions", required=True, help="comma-separated question ids")
     p.add_argument("--out", required=True)
     p.set_defaults(func=_grading_sheet)
+
+    p = sub.add_parser("grade", help="grade blinded answers with an AI grader")
+    p.add_argument("blind_answers")
+    p.add_argument("pack_dir")
+    p.add_argument("--grader", required=True)
+    p.add_argument("--concurrency", type=int, default=8)
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_grade)
 
     return parser
 
