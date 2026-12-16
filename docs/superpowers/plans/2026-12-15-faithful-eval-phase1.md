@@ -812,7 +812,7 @@ Run this only after Task 9's inputs lock **and** Task 10's reviewed rubrics are 
         - referral and deflection
         - grader validation, including per-model recall and second-grader agreement
         - 3–5 verbatim example failures
-        - method in brief
+        - method in brief, including the reasoning setting each model used, next to the limitation that consumer apps may use different defaults
         - limitations, as in the report, including the AI-assistance disclosure (questions, rubrics and known-wrong answers drafted with Claude's help and reviewed by the maintainer, with Claude among the models tested) and whether prompt caching affected cost
         - the disclaimer
         - a link to the repo
