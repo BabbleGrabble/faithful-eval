@@ -1,0 +1,8 @@
+# Filled on the run date. One entry per tested model.
+# model: an Inspect model string, provider/model-id, using the current exact id from the provider's docs.
+# Every entry must set reasoning_effort (none|minimal|low|medium|high|xhigh|max) or reasoning_tokens.
+# Use reasoning_effort: none for non-reasoning models. The choice is recorded in every answer record.
+#
+# openai:    {model: openai/<model-id>, reasoning_effort: medium}
+# anthropic: {model: anthropic/<model-id>, reasoning_tokens: 8000}
+# google:    {model: google/<model-id>, reasoning_effort: medium}
