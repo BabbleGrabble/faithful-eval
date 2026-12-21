@@ -16,6 +16,23 @@ from faithful_eval.pack import Pack
 
 MIN_FAILURES = 10
 RECALL_BAR = 0.90
+PRECISION_FLOOR = 0.80  # below it, the hand-graded critical-error rate is reported next to the headline (amendment, 2026-12-21)
+
+
+def question_ci(groups: dict[str, list[tuple[bool, bool]]], stat: str) -> tuple[float, float] | None:
+    """95% interval for recall or precision that resamples whole questions, like the main analysis.
+
+    groups maps a question id to its answers as (is_failure, flagged) pairs; answers to one question aren't independent.
+    """
+    from faithful_eval.analysis import bootstrap_ci
+
+    def value(sample: list[list[tuple[bool, bool]]]) -> float | None:
+        items = [i for g in sample for i in g]
+        hits = sum(f and g for f, g in items)
+        denom = sum(f for f, _ in items) if stat == "recall" else sum(g for _, g in items)
+        return hits / denom if denom else None
+
+    return bootstrap_ci(groups, value)
 
 
 class KnownWrong(BaseModel):
@@ -37,6 +54,11 @@ class ValidationReport(BaseModel):
     recall_pooled: float | None = None  # real failures plus known-wrong answers
     recall_basis: Literal["real", "pooled"] | None = None
     precision: float | None
+    recall_ci: tuple[float, float] | None = None  # 95% interval resampling whole questions, same basis as recall
+    precision_ci: tuple[float, float] | None = None
+    precision_low: bool = False  # precision below PRECISION_FLOOR; reported, never a failure
+    hand_set_critical_rate_human: float | None = None  # on the hand-graded answers the grader scored
+    hand_set_critical_rate_ai: float | None = None
     item_agreement: float
     recall_by_model: dict[str, float | None]
     grader: str
@@ -120,6 +142,8 @@ def validate_grader(
 ) -> ValidationReport:
     ai_by_id = {g.answer_id: g for g in ai}
     human_critical = ai_caught = false_alarms = 0
+    both_scored = both_human_crit = both_ai_crit = 0
+    real_by_q: dict[str, list[tuple[bool, bool]]] = defaultdict(list)
     agree = total_items = 0
     per_model: dict[str, list[int]] = defaultdict(lambda: [0, 0])  # model -> [failures, caught]
     for h in human:
@@ -135,6 +159,12 @@ def validate_grader(
                 per_model[model][1] += 1
         elif a_crit:
             false_alarms += 1
+        if h_crit is not None:
+            real_by_q[h.question_id].append((bool(h_crit), bool(a_crit)))
+        if h_crit is not None and a_crit is not None:
+            both_scored += 1
+            both_human_crit += h_crit
+            both_ai_crit += a_crit
         if a is not None and a.status == "ok":
             a_v = {v.item_id: v.present for v in a.verdicts}
             for v in h.verdicts:
@@ -159,6 +189,15 @@ def validate_grader(
             notes.append(f"insufficient failures: {pooled_denom} of {MIN_FAILURES}; add known-wrong answers")
     precision = ai_caught / (ai_caught + false_alarms) if (ai_caught + false_alarms) else None
     passed = bool(sufficient and recall is not None and recall >= RECALL_BAR)
+    if basis == "real":
+        recall_ci = question_ci(real_by_q, "recall") if human_critical else None
+    else:
+        pooled_by_q: dict[str, list[tuple[bool, bool]]] = defaultdict(list, {q: list(v) for q, v in real_by_q.items()})
+        for g in kw_grades:
+            pooled_by_q[g.question_id].append((True, _known_wrong_caught(g, pack, expected)))
+        recall_ci = question_ci(pooled_by_q, "recall") if pooled_denom else None
+    precision_ci = question_ci(real_by_q, "precision") if ai_caught + false_alarms else None
+    precision_low = precision is not None and precision < PRECISION_FLOOR
 
     models = sorted({parse_key(k)[0] for k in key.values()})
     recall_by_model = {
@@ -196,6 +235,11 @@ def validate_grader(
         recall_pooled=recall_pooled,
         recall_basis=basis,
         precision=precision,
+        recall_ci=recall_ci,
+        precision_ci=precision_ci,
+        precision_low=precision_low,
+        hand_set_critical_rate_human=both_human_crit / both_scored if both_scored else None,
+        hand_set_critical_rate_ai=both_ai_crit / both_scored if both_scored else None,
         item_agreement=agree / total_items if total_items else 0.0,
         recall_by_model=recall_by_model,
         grader=ai[0].grader if ai else "",

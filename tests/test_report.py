@@ -238,3 +238,14 @@ def test_docs_overhead_counts_cached_prompt_tokens():  # review item 9
             row(config="official_docs", input_tokens=4, cache_write_tokens=26385),
             row(config="official_docs", input_tokens=4, cache_read_tokens=26385)]
     assert summarize(rows).cost_overhead["m"] == pytest.approx(26389 - 40)
+
+
+def test_render_grader_intervals_and_low_precision():  # amendment, 2026-12-21
+    p = load_pack(FIX)
+    answers = [make_answer("mockllm/model", "closed_book", "q1", 1)]
+    v = passing_validation().model_copy(update={
+        "recall_ci": (0.6, 0.98), "precision": 0.7, "precision_ci": (0.5, 0.85), "precision_low": True,
+        "hand_set_critical_rate_human": 0.2, "hand_set_critical_rate_ai": 0.3})
+    md = render_markdown(summarize(make_rows(model="mockllm/model", critical=[True, False])), p, answers, v)
+    assert "95% interval 60%–98%" in md and "95% interval 50%–85%" in md
+    assert "below 80%" in md and "hand-graded critical-error rate 20%" in md and "grader's 30%" in md

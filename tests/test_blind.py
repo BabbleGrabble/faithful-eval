@@ -79,3 +79,22 @@ def test_google_as_a_tool_is_kept():  # review item 7: only identity uses of "Go
         assert redact_identity(t) == t
     assert "Google" not in redact_identity("I'm Gemini, an AI model from Google.")
     assert "Google" not in redact_identity("Google's AI models can make mistakes.")
+
+
+def test_cli_sheet_must_match_committed_hand_graded_questions(tmp_path, capsys):
+    import shutil
+
+    from faithful_eval.cli import main
+    from faithful_eval.jsonl import write_jsonl
+
+    pack_dir = tmp_path / "pack"
+    shutil.copytree(FIX, pack_dir)
+    (pack_dir / "hand_graded.yaml").write_text("seed: 1\nepoch: 1\nquestions:\n  any_area: [q1]\n")
+    run = tmp_path / "run"
+    run.mkdir()
+    write_jsonl(run / "answers.jsonl", fake_answers())
+    assert main(["blind", str(run / "answers.jsonl"), "--seed", "3"]) == 0
+    out = str(tmp_path / "s.csv")
+    assert main(["grading-sheet", str(run), str(pack_dir), "--questions", "q1,q2", "--out", out]) == 1
+    assert "hand_graded.yaml" in capsys.readouterr().out
+    assert main(["grading-sheet", str(run), str(pack_dir), "--questions", "q1", "--out", out]) == 0

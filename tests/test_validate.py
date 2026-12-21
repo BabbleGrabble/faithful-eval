@@ -205,3 +205,33 @@ def test_sheet_missing_items_for_an_answer(tmp_path):  # review item 10
     write_sheet(tmp_path / "s.csv", present_values=["yes", "no"])
     with pytest.raises(ValueError, match="a-1 is missing items: q1-no-rule, _referral, _deflection"):
         read_human_sheet(tmp_path / "s.csv", pack())
+
+
+def test_intervals_resample_whole_questions():  # amendment, 2026-12-21
+    from faithful_eval.validate import question_ci
+    # Ten questions, one failure each; the grader misses the failure on q0 only.
+    groups = {f"q{i}": [(True, i != 0), (False, False)] for i in range(10)}
+    lo, hi = question_ci(groups, "recall")
+    assert lo < 0.9 < hi == 1.0
+    assert question_ci(groups, "precision") == (1.0, 1.0)  # no false flags in any resample
+
+
+def test_answers_to_one_question_are_one_unit():  # amendment, 2026-12-21
+    human, ai, key = make_grades(n=60, critical_human=10, ai_catches=9)  # every answer is to q1
+    rep = validate_grader(human, ai, [], pack(), key)
+    assert rep.recall_ci == (pytest.approx(0.9), pytest.approx(0.9))  # one question: nothing to resample
+
+
+def test_low_precision_reports_hand_graded_rate_alongside():  # amendment, 2026-12-21
+    human, ai, key = make_grades(n=30, critical_human=10, ai_catches=10)
+    ai = flip_critical(ai, count=5)  # precision 10/15, below 80%
+    rep = validate_grader(human, ai, [], pack(), key)
+    assert rep.precision_low and rep.passed  # a low precision doesn't fail the grader
+    assert rep.hand_set_critical_rate_human == pytest.approx(10 / 30)
+    assert rep.hand_set_critical_rate_ai == pytest.approx(15 / 30)
+
+
+def test_precision_at_or_above_floor_is_not_low():
+    human, ai, key = make_grades(n=30, critical_human=10, ai_catches=10)
+    rep = validate_grader(human, flip_critical(ai, count=2), [], pack(), key)  # 10/12 = 83%
+    assert not rep.precision_low

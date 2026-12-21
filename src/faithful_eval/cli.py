@@ -116,7 +116,19 @@ def _grading_sheet(args: argparse.Namespace) -> int:
     blind = read_jsonl(run / "blind_answers.jsonl", BlindAnswer)
     key = json.loads((run / "blind_key.json").read_text())
     pack = load_pack(Path(args.pack_dir), require_rubrics=True)
-    n = write_grading_sheet(blind, key, pack, args.questions.split(","), Path(args.out))
+    wanted = args.questions.split(",")
+    epoch = 1
+    fixed_path = Path(args.pack_dir) / "hand_graded.yaml"
+    if fixed_path.exists():  # the questions to hand-grade were committed in advance; refuse any others
+        import yaml
+
+        fixed = yaml.safe_load(fixed_path.read_text())
+        committed = sorted(q for ids in fixed["questions"].values() for q in ids)
+        if sorted(wanted) != committed:
+            print(f"--questions must match {fixed_path.name}, committed before the run: {','.join(committed)}")
+            return 1
+        epoch = fixed.get("epoch", 1)
+    n = write_grading_sheet(blind, key, pack, wanted, Path(args.out), epoch=epoch)
     print(f"wrote grading sheet for {n} answers to {args.out}")
     return 0
 

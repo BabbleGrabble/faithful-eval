@@ -187,6 +187,10 @@ def _pct(v: float | None) -> str:
     return "n/a" if v is None else f"{v * 100:.0f}%"
 
 
+def _ci(ci: tuple[float, float] | None) -> str:
+    return "" if ci is None else f" (95% interval {_pct(ci[0])}–{_pct(ci[1])})"
+
+
 def _num(v: float | None, fmt: str = "{:.0f}") -> str:
     return "n/a" if v is None else fmt.format(v)
 
@@ -318,8 +322,13 @@ def render_markdown(summary: Summary, pack: Pack, answers: list[AnswerRecord], v
          f"{validation.human_critical} real critical failures: {_pct(validation.recall_real)}"
          + (f"; pooled with {validation.known_wrong_total} known-wrong answers ({_pct(validation.recall_pooled)}) because "
             f"there were fewer than 10 real failures" if validation.recall_basis == "pooled" else "")
-         + f". Bar: 90%. Precision {_pct(validation.precision)}; item agreement {_pct(validation.item_agreement)}. "
-         f"Passed: {'yes' if validation.passed else 'no'}."),
+         + _ci(validation.recall_ci)
+         + f". Bar: 90%. Precision {_pct(validation.precision)}{_ci(validation.precision_ci)}; "
+         f"item agreement {_pct(validation.item_agreement)}. "
+         f"Passed: {'yes' if validation.passed else 'no'}."
+         + (f" Precision is below 80%, so false critical flags may inflate the headline: on the same hand-graded answers, "
+            f"the hand-graded critical-error rate {_pct(validation.hand_set_critical_rate_human)} vs. the grader's "
+            f"{_pct(validation.hand_set_critical_rate_ai)}." if validation.precision_low else "")),
         "Recall by tested model: " + "; ".join(f"{m} {_pct(v)}" for m, v in sorted(validation.recall_by_model.items())) + ".",
         (f"Second grader ({validation.second_grader}) agreed with the grader on critical failures for "
          f"{_pct(validation.second_grader_critical_agreement)} of hand-graded answers, and caught "

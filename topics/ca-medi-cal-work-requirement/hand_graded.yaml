@@ -1,0 +1,12 @@
+# The questions the maintainer hand-grades blind to check the AI grader. Fixed on 2026-12-21, before the full run (January 4, 2027).
+# Drawn at random within each topic area, in proportion to the area's size (35 questions: 9 / 12 / 12 / 2):
+#   random.Random(20261221); for each area in the order below, sorted(rng.sample(sorted(ids in area), n)).
+# Sample (epoch) 1 of each question is graded: 10 questions x 3 models x 2 setups = 60 answers.
+# This file isn't covered by either lock: choosing what to hand-grade doesn't change the questions or the answer keys.
+seed: 20261221
+epoch: 1
+questions:
+  applies_to: [a01, a02, a06]
+  what_counts: [p1i, w04, w05]
+  exemptions: [e03, e04, u03]
+  unsettled: [u01]
